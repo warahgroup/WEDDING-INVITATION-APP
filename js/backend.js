@@ -127,6 +127,12 @@
   BE.listWishes = async id => (await api(`/rest/v1/wishes?invitation_id=eq.${id}&hidden=eq.false&select=id,name,text,created_at&order=created_at.asc`));
   BE.hideWish = id => api(`/rest/v1/wishes?id=eq.${id}`, { method: 'PATCH', body: { hidden: true } });
 
+  // ---- the couple's own name and mobile number (typed before Google sign-in)
+  BE.saveDetails = (name, phone) => rpc('set_my_details', { p_name: name, p_phone: phone });
+  // ---- custom design requests (anyone can send one; only the main admin reads them)
+  BE.submitCustom = r => rpc('submit_custom_request', { p_name: r.name, p_phone: r.phone, p_date: r.date || null, p_message: r.msg, p_template: r.tpl || null }, !!sess);
+  BE.customRequests = () => rpc('admin_custom_requests');
+
   // ---- main admin and Content Review Admin (the database refuses these for anyone else)
   BE.adminUsers = () => rpc('admin_users');
   BE.setRole = (id, role) => rpc('set_role', { p_user: id, p_role: role });
