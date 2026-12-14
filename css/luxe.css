@@ -1,0 +1,127 @@
+/* Luxe art direction: fine gold lines, ivory and jewel tones, small moving flowers */
+.film.lux{--lx-line:color-mix(in srgb,var(--t-acc) 88%,var(--t-ink));background:var(--t-bg)}
+.film.lux .lyr.back{background:radial-gradient(120% 70% at 50% 34%,var(--t-bg2),var(--t-bg) 70%)}
+.film.lux .lyr.back::after{content:"";position:absolute;inset:0;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.film.lux .pfx{z-index:6}
+.film.lux .lyr.mid svg.art{opacity:1}
+
+/* line art */
+svg.lx .lg{fill:none;stroke:var(--lx-line,var(--t-acc));stroke-width:1.15px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+svg.lx .lg.lt{stroke-width:.7px;opacity:.75}
+svg.lx .lg2{fill:none;stroke:var(--t-acc2);stroke-width:1px;vector-effect:non-scaling-stroke}
+svg.lx .lf{fill:var(--t-acc)}
+svg.lx .lf2{fill:var(--t-acc2)}
+svg.lx .lfp{fill:color-mix(in srgb,var(--t-acc2) 78%,#fff);stroke:var(--t-acc);stroke-width:.5px;vector-effect:non-scaling-stroke}
+svg.lx .lo{opacity:.6}
+svg.lx .lfw{fill:#fffaf0;stroke:color-mix(in srgb,var(--t-acc) 60%,transparent);stroke-width:.5px;vector-effect:non-scaling-stroke}
+svg.lx .lfi{fill:var(--t-ink)}
+svg.lx .lfb{fill:var(--t-bg)}
+svg.lx .lfl{fill:color-mix(in srgb,var(--t-acc) 14%,transparent)}
+svg.lx .lfm{fill:color-mix(in srgb,var(--t-acc) 70%,#fff)}
+svg.lx .lhalo{fill:var(--t-acc);opacity:.016}
+svg.lx .lglow{fill:var(--t-acc);opacity:.14;animation:lxglow 3s ease-in-out infinite alternate}
+svg.lx .lflame{fill:#f3c46a;transform-box:fill-box;transform-origin:50% 100%;animation:lxflame .9s ease-in-out infinite alternate}
+svg.lx .lglint{fill:var(--t-acc);animation:lxglint 3.2s ease-in-out infinite}
+svg.lx .lbokeh{fill:var(--t-acc);opacity:.07;animation:lxbokeh 9s ease-in-out infinite alternate}
+svg.lx .lbeam{fill:var(--t-acc);opacity:.05;transform-box:view-box;transform-origin:50% 0;animation:lxbeam 7s ease-in-out infinite alternate}
+svg.lx .lshadow{filter:drop-shadow(0 4px 6px #0002)}
+svg.lx .lbub{animation:lxbub 3s ease-in infinite}
+svg.lx .lleaf{fill:color-mix(in srgb,var(--t-acc) 12%,transparent)}
+
+/* motion: gentle and slow */
+svg.lx .ldraw .lg{stroke-dasharray:3200;stroke-dashoffset:3200;animation:lxdraw 4.5s cubic-bezier(.45,0,.2,1) .2s forwards}
+svg.lx .lsway{transform-box:view-box;animation:lxsway 5.5s ease-in-out infinite alternate}
+svg.lx .lbranch{transform-box:fill-box;transform-origin:0 0;animation:lxbranch 7s ease-in-out infinite alternate}
+svg.lx .lswing{transform-box:view-box;animation:lxswing 4.6s ease-in-out infinite alternate}
+svg.lx .lspin{transform-box:view-box;animation:lxspin 160s linear infinite}
+svg.lx .lspinr{transform-box:view-box;animation:lxspin 200s linear infinite reverse}
+svg.lx .lglow2{animation:lxglow 4s ease-in-out infinite alternate}
+@keyframes lxdraw{to{stroke-dashoffset:0}}
+@keyframes lxsway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes lxbranch{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
+@keyframes lxswing{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+@keyframes lxspin{to{transform:rotate(360deg)}}
+@keyframes lxglow{from{opacity:.55}to{opacity:1}}
+@keyframes lxflame{from{transform:scale(.85,.9)}to{transform:scale(1.05,1.12)}}
+@keyframes lxglint{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes lxbokeh{from{opacity:.03;transform:translateY(0)}to{opacity:.12;transform:translateY(-14px)}}
+@keyframes lxbeam{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes lxbub{from{transform:translateY(0);opacity:1}to{transform:translateY(-26px);opacity:0}}
+.film.still svg.lx *{animation:none!important;stroke-dashoffset:0!important}
+@media (prefers-reduced-motion:reduce){svg.lx *{animation:none!important;stroke-dashoffset:0!important}}
+
+/* floral corners and hanging strands */
+.film.lux .fr-tl,.film.lux .fr-br{position:absolute;width:46cqw;height:46cqw;pointer-events:none}
+.film.lux .fr-tl{top:4.4%;left:4.4%}
+.film.lux .fr-br{bottom:4.4%;right:4.4%;transform:scale(-1,-1)}
+.film.lux .fr-tl svg,.film.lux .fr-br svg{width:100%;height:100%;overflow:visible}
+.film.lux .fr-top{top:3.8%;left:4%;right:4%;height:24cqh}
+.film.lux .fr-top svg{width:100%;height:100%}
+.film.lux .lyr.front{filter:drop-shadow(0 3px 6px #0000001f)}
+
+/* crest ornament above the text */
+.film.lux .scene .deco{top:10.5%;width:50cqw;opacity:1;z-index:1}
+.film.lux .scene.k-announce .deco,.film.lux .scene.k-couple .deco{top:10.5%;width:50cqw;transform:translateX(-50%);opacity:1}
+.film.lux .scene .deco svg.lcrest{width:100%;height:auto}
+
+/* text panels */
+.film.lux .sc{border-radius:2px;gap:1.6cqh}
+.plate-lux .sc,.plate-luxarch .sc{background:color-mix(in srgb,var(--t-bg2) 95%,transparent);border:1px solid color-mix(in srgb,var(--t-acc) 75%,transparent);outline:1px solid color-mix(in srgb,var(--t-acc) 45%,transparent);outline-offset:-2.2cqw;box-shadow:0 30px 60px -34px #000a,0 0 0 1px color-mix(in srgb,var(--t-bg2) 60%,transparent);padding:8cqw 7cqw}
+.plate-lux .sc::before,.plate-lux .sc::after,.plate-luxarch .sc::after{content:"";position:absolute;left:50%;width:2.4cqw;height:2.4cqw;background:var(--t-acc);transform:translateX(-50%) rotate(45deg)}
+.plate-lux .sc::before{top:-1.2cqw}.plate-lux .sc::after,.plate-luxarch .sc::after{bottom:-1.2cqw}
+.plate-luxarch .sc{border-radius:43cqw 43cqw 2px 2px/30cqw 30cqw 2px 2px;padding-top:14cqw}
+.plate-luxpaper .sc{background:color-mix(in srgb,var(--t-bg2) 97%,#fff);box-shadow:0 1px 0 #fff inset,0 22px 50px -26px #0007,0 2px 6px -2px #0002;border:1px solid color-mix(in srgb,var(--t-acc) 30%,transparent);padding:8cqw 7cqw}
+.plate-luxpaper .sc::before{content:"";position:absolute;inset:2.2cqw;border:1px solid color-mix(in srgb,var(--t-acc) 55%,transparent);pointer-events:none}
+.plate-luxline .sc{background:radial-gradient(closest-side,color-mix(in srgb,var(--t-bg) 80%,transparent),transparent);border-block:1px solid color-mix(in srgb,var(--t-acc) 70%,transparent);padding:7cqw 5cqw}
+.plate-luxglass .sc{background:color-mix(in srgb,var(--t-bg2) 72%,transparent);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px);border:1px solid color-mix(in srgb,#fff 45%,transparent);border-radius:4cqw;box-shadow:0 30px 60px -34px #0008;padding:8cqw 7cqw}
+
+/* typography */
+.film.lux .s-pre{font-family:var(--fb);text-transform:uppercase;letter-spacing:.32em;font-size:calc(2.7cqw*var(--ts));color:var(--t-ink);font-weight:600;opacity:.85}
+.film.lux .s-small{letter-spacing:.06em}
+.film.lux .s-amp{font-family:var(--fh);font-style:italic;color:var(--t-acc);font-size:calc(8cqw*var(--ts));line-height:1}
+.film.lux .s-big{color:var(--t-ink);text-shadow:none;font-weight:400}
+.film.lux .s-mid{color:var(--t-ink);font-weight:400}
+.film.lux .s-txt{font-style:italic;color:color-mix(in srgb,var(--t-ink) 85%,transparent)}
+.film.lux .ornl{width:46cqw;height:3cqw;background:radial-gradient(circle,var(--t-acc) 0 .55cqw,transparent .6cqw) center/3cqw 3cqw no-repeat,linear-gradient(90deg,transparent,var(--t-acc) 25%,transparent 46%,transparent 54%,var(--t-acc) 75%,transparent) center/100% 1px no-repeat}
+.film.lux .hash{color:var(--t-acc);letter-spacing:.12em}
+
+/* couple, monogram, date, timeline, links */
+.film.lux .medal{border:1px solid var(--t-acc);box-shadow:0 0 0 1.4cqw var(--t-bg2),0 0 0 calc(1.4cqw + 1px) color-mix(in srgb,var(--t-acc) 70%,transparent),0 18px 34px -18px #0009;background:var(--t-bg2);color:var(--t-acc);font-family:var(--fh)}
+.film.lux .heart svg{fill:var(--t-acc)!important;width:5cqw}
+.film.lux .monogram{border:1px solid var(--t-acc);background:transparent;box-shadow:0 0 0 1.6cqw transparent,0 0 0 calc(1.6cqw + 1px) color-mix(in srgb,var(--t-acc) 50%,transparent)}
+.film.lux .bigdate{color:var(--t-ink)}.film.lux .bigdate b{font-weight:400}
+.film.lux .bigdate span{border-inline-start:1px solid var(--t-acc)}
+.film.lux .cd div{background:transparent;color:var(--t-ink);border:1px solid color-mix(in srgb,var(--t-acc) 75%,transparent);border-radius:1px;box-shadow:none}
+.film.lux .cd div::after{display:none}
+.film.lux .cd b{font-family:var(--fh);font-weight:400}
+.film.lux .cd span{text-transform:uppercase;letter-spacing:.14em;font-size:2.3cqw;color:var(--t-acc)}
+.film.lux .tl a{background:transparent;box-shadow:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--t-acc) 40%,transparent);border-radius:0;padding-inline:2cqw}
+.film.lux .tl::before{background:linear-gradient(var(--t-acc),transparent)!important;width:1px!important}
+.film.lux .tl .ico{filter:grayscale(1) sepia(.7) saturate(1.6) brightness(1.05);opacity:.9}
+.film.lux .tl b{font-family:var(--fh);font-weight:400;letter-spacing:.04em}
+.film.lux .s-link{background:transparent;color:var(--t-ink);border:1px solid var(--t-acc);border-radius:1px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;font-size:calc(2.9cqw*var(--ts))}
+.film.lux .s-link:not(.ghost){background:var(--t-acc);color:var(--t-bg2);border-color:var(--t-acc)}
+.film.lux .rlist label{border-radius:1px;border-color:color-mix(in srgb,var(--t-acc) 45%,transparent);background:transparent}
+.film.lux .fam,.film.lux .vcard{border-radius:2px}
+
+/* couple photo behind the cover */
+.film .lyr.hero{inset:0;z-index:1;opacity:0;transition:opacity 1.8s ease;overflow:hidden}
+.film .lyr.hero img{width:100%;height:100%;object-fit:cover;animation:lxken 26s ease-in-out infinite alternate}
+.film .lyr.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--t-bg) 25%,transparent) 0%,transparent 30%,color-mix(in srgb,var(--t-bg) 55%,transparent) 55%,var(--t-bg) 88%)}
+.film.heroon .lyr.hero{opacity:1}
+.film.heroon .lyr.mid{opacity:.25}
+.film.lux.heroon .scene.k-cover,.film.lux.heroon .scene.k-end{justify-content:flex-end;padding-bottom:18%}
+.film.lux.heroon .scene.k-cover .sc,.film.lux.heroon .scene.k-end .sc{background:none;border-color:transparent;outline-color:transparent;box-shadow:none;backdrop-filter:none;padding-block:2cqw}
+.film.lux.heroon .scene.k-cover .sc::before,.film.lux.heroon .scene.k-cover .sc::after{display:none}
+.film.lux.heroon .scene.k-cover .deco,.film.lux.heroon .scene.k-end .deco{display:none}
+@keyframes lxken{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.16) translate(-2%,-2%)}}
+
+/* photos and video keep a fine frame; flowers drift over them from the particle layer */
+.film.lux .vid.framed .vf{border-radius:2px;box-shadow:0 0 0 1px var(--t-acc),0 0 0 2.2cqw var(--t-bg2),0 0 0 calc(2.2cqw + 1px) color-mix(in srgb,var(--t-acc) 60%,transparent),0 30px 60px -30px #000a}
+.film.lux .vcap{font-family:var(--fh);font-style:italic}
+
+/* refined openings */
+.film.lux .tera{background:repeating-linear-gradient(90deg,transparent 0 6cqw,color-mix(in srgb,#fff 10%,transparent) 6cqw 6.3cqw),linear-gradient(90deg,var(--t-acc2),color-mix(in srgb,var(--t-acc2) 80%,#fff) 50%,var(--t-acc2));border-top:3cqw solid var(--t-acc);box-shadow:inset 0 0 0 1.4cqw color-mix(in srgb,var(--t-acc) 40%,transparent),0 20px 50px #0006}
+.film.lux .tera::before,.film.lux .tera::after{width:3cqw;background:repeating-linear-gradient(0deg,var(--t-acc) 0 1cqw,transparent 1cqw 2cqw)}
+.film.lux .tera-in{color:#fffaf0}
+.film.lux .op-tap{letter-spacing:.2em;text-transform:uppercase;font-size:3cqw}

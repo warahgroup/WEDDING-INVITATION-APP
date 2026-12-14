@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InviteReel wedding invitations</title>
+<meta name="claude:search" content="A free digital wedding invitation maker with 25 animated templates that play like a short film: romantic florals, temple and traditional Indian ceremonies, and calm aesthetic styles. Couples fill in their names and functions, upload photos, videos and a song with a 30-second loop, choose Tamil, English or another Indian language, and share a link. Guests open the reel, tap venues for Google Maps, tick which functions they will attend and leave blessings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/cinema.css">
+<link rel="stylesheet" href="css/luxe.css">
+<link rel="stylesheet" href="css/guest.css">
+<style>.langsw{position:static;justify-content:center;margin:0 0 10px}.langsw button{background:var(--bg2);color:var(--ink)}.langsw button[aria-pressed=true]{background:var(--brand);color:#fff}</style>
+</head>
+<body>
+<div id="bgfx" aria-hidden="true"></div>
+<nav class="top">
+  <a class="logo" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z" fill="#c2185b"/><circle cx="17" cy="6" r="2.4" fill="#ff9f1c"/></svg>InviteReel</a>
+  <div class="links"><a href="#home">Home</a><a href="#templates">Templates</a><a href="#create">Create</a><a href="#invite">Guest view</a><a href="#dashboard">Replies</a><a href="#privacy">Privacy</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#review" id="navReview" hidden>Review</a></div>
+  <div class="acct" id="acct"></div>
+</nav>
+
+<main>
+<!-- HOME -->
+<section class="view" id="home">
+  <div class="band"><div class="wrap hero">
+    <div>
+      <h1>Wedding invitations that play like a <span>film</span></h1>
+      <p class="lead">Pick one of 25 animated templates, add your photos, videos and favourite song, and share one link on WhatsApp. Guests open a moving reel in Tamil, English or their own language, find every venue on Google Maps and tick which functions they will attend. Free, always.</p>
+      <div class="cta"><a class="btn" href="#create">Create your invitation</a><a class="btn ghost" href="#templates">See all 25 templates</a></div>
+      <div class="stats"><div><b>25</b><span>animated templates</span></div><div><b>12</b><span>languages</span></div><div><b>30 s</b><span>music loop you choose</span></div><div><b>₹0</b><span>free to use</span></div></div>
+    </div>
+    <div class="hero-stage">
+      <div class="orbit" aria-hidden="true">
+        <i style="left:46%;top:-22px"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z" fill="#ff4f8b"/></svg></i>
+        <i style="right:-22px;top:46%"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" stroke="#c2185b" stroke-width="2" fill="none"/><circle cx="6.5" cy="18" r="2.5" fill="#c2185b"/><circle cx="17.5" cy="16" r="2.5" fill="#c2185b"/></svg></i>
+        <i style="left:46%;bottom:-22px"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z" fill="#ff9f1c"/></svg></i>
+        <i style="left:-22px;top:46%"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="#3a86ff"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg></i>
+      </div>
+      <div class="phone" id="heroPhone"></div>
+      <div class="hero-name"><span id="heroName"></span> <button class="btn sm ghost" type="button" id="heroNext">Next template</button></div>
+    </div>
+  </div></div>
+  <div class="marquee" aria-hidden="true"><div id="marq"></div></div>
+  <div class="band"><div class="wrap">
+    <h2>Everything a wedding invitation needs</h2>
+    <div class="feat">
+      <div><svg class="ico-bob" viewBox="0 0 48 48"><rect x="8" y="4" width="32" height="40" rx="6" fill="#c2185b"/><path d="M20 16l12 8-12 8z" fill="#fff"/></svg><h3>Plays like a video</h3><p>Seven scenes with moving art, falling petals, curtains and doors that open, and your names written letter by letter.</p></div>
+      <div><svg class="ico-bob" style="animation-delay:.3s" viewBox="0 0 48 48"><rect x="4" y="10" width="40" height="28" rx="5" fill="#ff9f1c"/><circle cx="17" cy="22" r="5" fill="#fff"/><path d="M4 34l12-9 9 7 7-5 12 9" fill="#fff9"/></svg><h3>Photos and videos</h3><p>Up to 20 photos and 2 videos, shrunk on your phone so they load fast. Removed automatically 3 days after the wedding.</p></div>
+      <div><svg class="ico-bob" style="animation-delay:.6s" viewBox="0 0 48 48"><path d="M4 24h4M10 16v16M16 10v28M22 18v12M28 6v36M34 14v20M40 20v8" stroke="#c2185b" stroke-width="3" stroke-linecap="round"/><rect x="14" y="4" width="18" height="40" rx="4" fill="#ff9f1c33" stroke="#ff9f1c" stroke-width="2"/></svg><h3>Your song, your 30 seconds</h3><p>Upload any song from your phone and drag the box to the part that should loop. Or pick a built-in nadaswaram, shehnai or piano tune.</p></div>
+      <div><svg class="ico-bob" style="animation-delay:.9s" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#3a86ff"/><text x="24" y="31" text-anchor="middle" font-size="20" fill="#fff" font-family="Noto Sans Tamil,sans-serif">அ</text></svg><h3>Tamil, English and more</h3><p>Guests read the invitation in Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia, Urdu or English.</p></div>
+      <div><svg class="ico-bob" style="animation-delay:1.2s" viewBox="0 0 48 48"><path d="M24 4a14 14 0 00-14 14c0 10 14 26 14 26s14-16 14-26A14 14 0 0024 4z" fill="#06d6a0"/><circle cx="24" cy="18" r="5" fill="#fff"/></svg><h3>One tap to the venue</h3><p>Every function has its venue. Guests tap it and Google Maps opens with directions.</p></div>
+      <div><svg class="ico-bob" style="animation-delay:1.5s" viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" rx="8" fill="#c2185b"/><path d="M14 18l4 4 8-8M14 32l4 4 8-8" stroke="#fff" stroke-width="3" fill="none"/><path d="M30 18h6M30 32h6" stroke="#fff" stroke-width="3"/></svg><h3>Attend checklist</h3><p>Guests tick Haldi, Muhurtham, Reception or any function, say how many are coming and pick veg or non-veg. You see the totals live.</p></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- TEMPLATES -->
+<section class="view" id="templates"><div class="band"><div class="wrap">
+  <h1>25 animated templates</h1>
+  <p class="lead mute" style="margin-top:12px">7 romantic, 12 traditional, 5 modern aesthetic and 1 cinematic premiere, all in fine gold, ivory and jewel tones. Each one is its own film world with its own opening, camera moves, depth layers and particles. Tap a phone to watch it.</p>
+  <div class="chips" id="tchips"></div>
+  <div class="tgrid" id="tgrid"></div>
+</div></div></section>
+
+<!-- CREATE -->
+<section class="view" id="create"><div class="band"><div class="wrap">
+  <h1 style="margin-bottom:16px">Create your invitation</h1>
+  <div class="builder">
+    <div>
+      <div class="studio-bar"><button class="btn sm ghost" type="button" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M4 9h10a6 6 0 010 12h-3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg> Undo</button><button class="btn sm ghost" type="button" id="redoBtn" aria-label="Redo">Redo <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 14l5-5-5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M20 9H10a6 6 0 000 12h3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></button><button class="btn sm ghost" type="button" id="replayBtn">Replay opening</button><a class="btn sm ghost" href="#invite">Guest view</a></div>
+      <div class="steps" id="steps"></div>
+      <div class="guide" id="guide"></div>
+      <!-- 1 template -->
+      <div class="pane"><h2>Pick a template</h2><p class="mute">You can switch any time; your details stay the same.</p><div class="minis" id="tplMinis"></div></div>
+      <!-- 2 couple -->
+      <div class="pane"><h2>The couple</h2>
+        <div class="two"><label>Bride's name<input data-f="bride" autocomplete="off"></label><label>Groom's name<input data-f="groom" autocomplete="off"></label></div>
+        <div class="two"><label>Bride's parents<input data-f="brideParents"></label><label>Groom's parents<input data-f="groomParents"></label></div>
+        <label>Message for guests<textarea data-f="message" maxlength="240"></textarea></label>
+        <label>Hashtag <small>optional</small><input data-f="hashtag"></label></div>
+      <!-- 3 functions -->
+      <div class="pane"><h2>Functions</h2><p class="mute">Add every function. Guests see each one with a Google Maps button and tick the ones they will attend.</p>
+        <label>Muhurtham time <small>optional, shown on the wedding date screen, e.g. 6:30 AM to 7:30 AM</small><input data-f="muhurtham" maxlength="60"></label>
+        <div id="funcs" style="display:grid;gap:14px"></div>
+        <button class="btn ghost" type="button" id="addFunc">+ Add a function</button></div>
+      <!-- 4 media -->
+      <div class="pane" id="mediaPane"><h2>Photos, video and Mahal</h2>
+        <div class="note" id="delNote"></div>
+        <label class="chk agree"><input type="checkbox" id="privOk"> I have read the <a href="#privacy" target="_blank">privacy policy</a>. Photos, the video and the Mahal photo are used only in this invitation and are deleted 3 days after the wedding.</label>
+        <div class="slots">
+          <section class="slotgrp"><h3>Wedding photos <small class="mute">2 or 3 photos, shown on screen 2</small></h3><div class="slotrow" id="photoSlots"></div></section>
+          <section class="slotgrp"><h3>Wedding video <small class="mute">1 video under 60 MB, with its own screen and player</small></h3><div class="slotrow" id="videoSlot"></div></section>
+          <section class="slotgrp"><h3>Mahal photograph <small class="mute">the venue, shown with the location and Google Maps</small></h3><div class="slotrow" id="mahalSlot"></div></section>
+        </div>
+        <input type="file" accept="image/*" id="slotPhotoIn" hidden><input type="file" accept="video/*" id="slotVideoIn" hidden><input type="file" accept="image/*" id="slotMahalIn" hidden>
+        <small class="mute" id="mediaCount"></small>
+        <div class="pedit" id="pEdit" hidden></div>
+        <fieldset class="fs"><legend>How the photos and video are presented</legend>
+          <div class="two"><label>Photo layout<select id="lySel"></select></label><label>Frame<select id="frSel"></select></label></div>
+          <div class="two"><label>Aspect ratio<select id="arSel"></select></label><label>Photo transition<select id="mtSel"></select></label></div>
+          <div class="two"><label>Seconds per photo <small id="perVal"></small><input type="range" id="perIn" min="1.6" max="6" step=".2"></label><label>Video presentation<select id="vpSel"><option value="auto">Template default</option><option value="full">Full screen cinema</option><option value="framed">Framed with border</option></select></label></div>
+          <label>Video caption <small>optional</small><input id="vcapIn" maxlength="80"></label></fieldset>
+      </div>
+      <!-- 5 music -->
+      <div class="pane"><h2>Music</h2>
+        <label class="drop" style="cursor:pointer"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg><b>Upload a song from your phone</b><small class="mute" id="musicName"></small><input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac"></label>
+        <div id="trim" hidden style="display:grid;gap:10px">
+          <b>Drag the pink box to choose the 30 seconds that loop</b>
+          <div class="wave-box" id="waveBox" tabindex="0" aria-label="Music loop picker: use left and right arrows to move"><canvas id="wave"></canvas><div class="wave-sel" id="waveSel"></div><div class="wave-head" id="waveHead" hidden></div></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" type="button" id="loopPlay">Play loop</button><button class="btn sm ghost" type="button" id="loopStop">Stop</button><span class="mute" id="trimLabel"></span></div>
+        </div>
+        <b>Or choose a built-in tune</b>
+        <div class="tracks" id="tracks"></div>
+        <div class="two"><label>Volume<input type="range" id="volIn" min="0" max="1" step=".05"></label><label>Fade in <small id="fadeVal"></small><input type="range" id="fadeIn" min="0" max="6" step=".5"></label></div>
+        <small class="mute">Music starts when a guest taps to open the invitation (phones block sound before a tap), fades in, loops your 30 seconds with a smooth crossfade, and pauses while a video plays.</small>
+        <p class="mute" style="font-size:14px">Use songs you have the right to share. Only your chosen 30 seconds are kept, and they are deleted with your photos 3 days after the wedding.</p></div>
+      <!-- 6 scenes -->
+      <div class="pane"><h2>Scenes</h2><p class="mute">Your invitation plays like a film, scene by scene. Switch scenes on or off, drag to reorder, and open Edit to set each scene's length, transition, background, text position and decorations. Preview jumps the live preview to that scene.</p>
+        <div id="sceneList" class="slist"></div>
+        <div><button class="btn sm ghost" type="button" id="scReset">Reset scene order</button></div></div>
+      <!-- 7 design studio -->
+      <div class="pane"><h2>Design studio</h2><p class="mute" id="stTpl"></p>
+        <div class="two"><label>Main language<select id="langSel" data-f="lang"></select></label><label>Second language <small>guests can switch</small><select id="lang2Sel" data-f="lang2"></select></label></div>
+        <fieldset class="fs"><legend>Colours</legend><div class="pals" id="palettes"></div>
+          <div class="pcrow"><label class="inl">Build a palette from one colour<input type="color" id="pcAcc" value="#c2185b"></label><label class="inl chk"><input type="checkbox" id="pcDark"> Dark background</label><button class="btn sm" type="button" id="pcApply">Make palette</button></div></fieldset>
+        <fieldset class="fs"><legend>Typography</legend><div class="two"><label>Heading font<select id="fhSel"></select></label><label>Body font<select id="fbSel"></select></label></div>
+          <div class="two"><label>Text size <small id="tsVal">100%</small><input type="range" min=".8" max="1.3" step=".05" value="1" data-d="ts"></label><label>Text position<select data-d="pos"><option value="auto">Centred (template)</option><option value="top">Top</option><option value="center">Centre</option><option value="bottom">Bottom</option></select></label></div>
+          <div class="two"><label>Name animation<select id="taSel" data-d="ta"></select></label><label>Text panel style<select id="plSel" data-d="plate"></select></label></div>
+          <small class="mute">Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi, Odia and Urdu names get matching Indian-script display fonts automatically.</small></fieldset>
+        <fieldset class="fs"><legend>Opening and motion</legend>
+          <div class="two"><label>Opening effect<select id="opSel" data-d="opening"></select></label><div style="align-self:end"><button class="btn sm ghost" type="button" id="replayOp">Replay opening</button></div></div>
+          <div class="two"><label>Animation intensity <small id="intVal">100%</small><input type="range" min="0" max="1.5" step=".1" value="1" data-d="intensity"></label><label>Animation speed<input type="range" min=".6" max="1.6" step=".1" data-f="speed"></label></div>
+          <div class="two"><label>Scene transitions<select id="trSel" data-d="tr"></select></label><label>Motion<select data-f="motion"><option value="full">Full motion</option><option value="less">Less motion (older phones)</option></select></label></div></fieldset>
+        <fieldset class="fs"><legend>Decorations</legend>
+          <label>Floating elements<select data-f="particles"><option value="auto">Template default</option><option value="blossom">Small blossoms</option><option value="rosepetal">Rose petals (fine)</option><option value="goldleaf">Gold leaves</option><option value="gilt">Gold dust</option><option value="petals">Rose petals</option><option value="jasmine">Jasmine flowers</option><option value="marigold">Marigolds</option><option value="hearts">Hearts</option><option value="confetti">Confetti</option><option value="rice">Rice (akshata)</option><option value="gold">Golden dust</option><option value="sparkle">Sparkles</option><option value="stars">Stars</option><option value="fireflies">Fireflies</option><option value="butterflies">Butterflies</option><option value="birds">Birds</option><option value="lanterns">Sky lanterns</option><option value="leaves">Leaves</option><option value="bubbles">Bubbles</option><option value="none">None</option></select></label>
+          <div class="checks"><label class="chk"><input type="checkbox" data-d="front"> Foreground frame (garlands, curtains, vines)</label><label class="chk"><input type="checkbox" data-d="deco"> Scene decorations</label><label class="chk"><input type="checkbox" data-d="grade"> Film look (light, grain, vignette)</label><label class="chk"><input type="checkbox" data-d="parallax"> 3D depth on touch and mouse</label></div></fieldset>
+        <div class="two"><label>UPI ID for gifts <small>optional</small><input data-f="upi"></label><label>Contact number <small>optional</small><input data-f="contact" inputmode="tel"></label></div>
+        <fieldset class="fs"><legend>Saved versions</legend><div class="linkbox"><input id="verName" placeholder="Name this version, e.g. Royal gold"><button class="btn sm" type="button" id="saveVer">Save version</button></div><div id="versions" class="vers"></div>
+          <button class="btn sm ghost" type="button" id="stReset">Reset this template's design</button></fieldset></div>
+      <!-- 7 share -->
+      <div class="pane share"><h2>Share</h2>
+        <div class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7v1" stroke="currentColor" stroke-width="2.4"/></svg><span>This preview saves everything on this device. Links go live for guests once the free backend is connected (see the setup guide).</span></div>
+        <label>Your invitation link<div class="linkbox"><input id="shareLink" readonly><button class="btn sm" type="button" id="copyShare" data-copy="">Copy</button></div></label>
+        <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center"><div class="qr" id="qr"></div><div style="display:grid;gap:10px"><button class="btn" type="button" id="guestPreviewBtn">Open guest view</button><a class="btn ghost" href="#dashboard">See replies</a></div></div>
+        <label class="chk agree"><input type="checkbox" id="privOk2"> I agree to the <a href="#privacy" target="_blank">privacy policy</a> and have the right to share the photos, video and music I added.</label></div>
+    <div class="gnav-b" id="stepNav"></div>
+    </div>
+    <aside class="side"><b>Live preview</b><button class="btn sm ghost pipbtn" type="button" id="pipSize">Bigger</button><div class="phone" id="prevPhone"></div><small class="mute">Every change shows here at once. Tap the right side for the next scene, left for back, hold to pause.</small></aside>
+  </div>
+</div></div>
+<button class="btn fab" type="button" id="fab">Preview</button>
+</section>
+
+<!-- GUEST -->
+<section class="view" id="invite"><div class="guest">
+  <div class="langsw" id="gLang"></div>
+  <div class="phone" id="gPhone"></div>
+  <nav class="gbar" id="gBar" aria-label="Invitation shortcuts"></nav>
+  <div id="guestBody">
+    <section class="gsec" id="gFuncs"></section>
+    <section class="gsec" id="gRsvp"></section>
+    <section class="gsec" id="gGal"></section>
+    <section class="gsec"><h2 id="gWishTitle">Blessings</h2><div class="wall" id="wall"></div><form class="wform" id="wishForm"><input id="wishIn" maxlength="140" aria-label="Write a blessing"><button class="btn" id="wishBtn" type="submit">Post</button></form></section>
+    <section class="gsec" id="gGift"></section>
+  </div>
+</div></section>
+
+<!-- DASHBOARD -->
+<section class="view" id="dashboard"><div class="band"><div class="wrap" style="display:grid;gap:22px">
+  <h1>Replies and blessings</h1>
+  <div class="kpis" id="kpis"></div>
+  <div class="note" id="dDel"></div>
+  <div><h2 style="margin-bottom:14px">Seats by function</h2><div id="dBars"></div></div>
+  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2>Guest replies</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="csv">Copy for Excel</button><button class="btn sm ghost" type="button" id="dlAll">Download all photos</button></div></div><div class="dfilters" id="dFilters"></div><div class="tbl" id="dTable"></div></div>
+  <div><h2 style="margin-bottom:12px">Blessings wall</h2><div class="tbl"><table><tbody id="dWishes"></tbody></table></div></div>
+  <div class="note" id="simBox" style="display:grid;gap:10px"><b>Test the 3-day delete rule (Preview mode, this device only)</b><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="simConfirm" style="width:22px;min-height:0"> I understand this removes the photos, videos and song saved on this device</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" id="simulate">Pretend the wedding was 5 days ago</button><button class="btn sm ghost" type="button" id="resetAll">Reset to sample invitation</button></div></div>
+</div></div></section>
+<!-- MAIN ADMIN (the database refuses these calls for anyone who is not the main admin) -->
+<section class="view" id="admin"><div class="band"><div class="wrap adm">
+  <h1>Admin</h1>
+  <div id="adminBody" class="adm"></div>
+</div></div></section>
+<!-- CONTENT REVIEW ADMIN (text only) -->
+<section class="view" id="review"><div class="band"><div class="wrap adm">
+  <h1>Content review</h1>
+  <div id="reviewBody" class="adm"></div>
+</div></div></section>
+<!-- PRIVACY -->
+<section class="view" id="privacy"><div class="band"><div class="wrap policy">
+  <h1>Privacy policy</h1>
+  <p class="lead mute">Plain language, no tricks. Last updated 14 December 2026.</p>
+
+  <h2>What we collect, and why</h2>
+  <ul>
+    <li><b>Your Google account basics</b> (name, email address, profile picture) when you sign in, so only you can open and edit your invitations.</li>
+    <li><b>Invitation details you type</b>: bride and groom names, family names, the message, the wedding date and time, the Muhurtham time, the functions with their dates, venues, addresses and descriptions, and optional gift (UPI) and contact details. We need these to show your invitation to your guests.</li>
+    <li><b>Photos, the wedding video and the Mahal photo you upload</b>, only to show them inside your invitation.</li>
+    <li><b>Guest replies (RSVP)</b>: the guest's name, whether they are coming, which functions they will attend, how many people come with them, their food preference, an optional message and the time they replied. Blessings that guests post are stored too.</li>
+  </ul>
+  <p>We do not sell any of this, and we do not use it for advertising.</p>
+
+  <h2>Photo and video privacy</h2>
+  <ul>
+    <li>Wedding photos, the video and the Mahal photo are uploaded only to display them in your invitation.</li>
+    <li>We do not use them for advertising, facial recognition, training software or anything unrelated to your invitation.</li>
+    <li><b>They are deleted automatically 3 days after the wedding date</b>, counted in the wedding's own time zone. Example: wedding on 20 December, media deleted on 23 December.</li>
+    <li>From 00:00 on the deletion date the files are no longer served to anyone. A scheduled job runs every hour: it deletes the actual files from storage and marks their records as deleted (the record keeps only the date, not the file). A file that fails to delete is retried on the next runs, and the site admin can see and retry failures. After that, the invitation shows without photos, video and music.</li>
+    <li>This automatic deletion covers uploaded media only. Your invitation text and your guests' replies stay so you can thank your guests, until you delete them or ask us to.</li>
+    <li>Download your own copies before the deletion date.</li>
+  </ul>
+
+  <h2>Music</h2>
+  <ul>
+    <li>You can pick a song from your own device. The app only provides a player for the music you choose.</li>
+    <li>We do not provide or distribute copyrighted music. The built-in tunes are generated by the app itself.</li>
+    <li>You are responsible for having the right or permission to use the music you add. We do not claim ownership of it.</li>
+    <li>While you edit, your song stays on your device. So that guests can hear it, only the 30-second part you choose is uploaded when you publish, and it is deleted with your photos 3 days after the wedding.</li>
+  </ul>
+
+  <h2>Who can see what</h2>
+  <ul>
+    <li><b>Your guests</b> (anyone you send the link to) see the invitation, its photos and video until they are deleted, and the blessings wall. They cannot see other guests' replies.</li>
+    <li><b>You</b> see and manage only your own invitations and your own guests' replies. Other users cannot see them.</li>
+    <li><b>The main administrator</b> can manage user accounts and roles, see whether media deletion ran, and help with support requests.</li>
+    <li><b>A Content Review Administrator</b> can read only the text of invitations (names, dates, times, venues, function names and descriptions, messages) to check for misuse. They cannot see photos or videos, download media, edit or delete invitations, see guest replies, manage users or see any login credentials. These limits are enforced by the database, not just hidden in the app.</li>
+  </ul>
+
+  <h2>How long we keep information</h2>
+  <ul>
+    <li>Photos, video, Mahal photo and the music clip: until 3 days after the wedding date, then deleted automatically.</li>
+    <li>Invitation text, guest replies and blessings: until you delete the invitation or your account, or ask us to delete them.</li>
+    <li>Your account: until you ask us to delete it.</li>
+  </ul>
+
+  <h2>How guest replies are protected</h2>
+  <ul>
+    <li>A guest must enter their name to reply; anonymous replies are not accepted.</li>
+    <li>Replies are readable only by the couple who own the invitation and the main administrator. They are never shown publicly or to other guests.</li>
+    <li>All traffic uses encrypted connections (HTTPS).</li>
+  </ul>
+
+  <h2>Ask us to delete your data</h2>
+  <p>You can delete your invitation yourself from your dashboard. To delete your account and everything linked to it, or a guest reply, contact the person who runs this InviteReel site; we act on requests within 30 days.</p>
+
+  <h2>Preview mode</h2>
+  <p>When this app runs without its server (as in this preview), everything you enter stays in your own browser on this device and nothing is uploaded anywhere. Clearing your browser data removes it.</p>
+</div></div></section>
+</main>
+<footer class="band"><div class="wrap">InviteReel is free. Templates are original designs; the sample couple, venues, photos and video are examples. <a href="#privacy">Privacy policy</a></div></footer>
+
+<dialog id="dlg"><div class="phone dlg-phone" id="dlgPhone"></div><div class="dlg-bar"><button class="btn gold" type="button" id="dlgUse">Use this template</button><button class="btn ghost" style="background:#fff;color:#000" type="button" id="dlgClose">Close</button></div></dialog>
+<dialog id="lb" class="lightbox"><div id="lbBody"></div><div class="dlg-bar"><button class="btn ghost" style="background:#fff;color:#000" type="button" data-close>Close</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/worlds.js"></script>
+<script src="js/luxe.js"></script>
+<script src="js/cinema.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
