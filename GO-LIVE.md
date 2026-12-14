@@ -18,14 +18,14 @@ Everything below is free-tier. Without these steps the app runs in **Preview mod
 1. Google Cloud > APIs & Services > Credentials > Create OAuth client ID > Web application.
 2. Authorised redirect URI: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`
 3. Supabase > Authentication > Providers > Google: turn on, paste the client ID and secret.
-4. Supabase > Authentication > URL configuration: Site URL = your app address (e.g. `https://invitereel.pages.dev`), and add the same address to Redirect URLs.
+4. Supabase > Authentication > URL configuration: Site URL = your app address (`https://warahgroup.github.io/WEDDING-INVITATION-APP/`), and add the same address to Redirect URLs.
 
 ## 3. Media storage and Worker (Cloudflare)
 ```
 cd backend/worker
 npx wrangler login
 npx wrangler r2 bucket create invitereel-media
-# edit wrangler.toml: APP_ORIGIN = your app address, SUPABASE_URL = your project URL
+# edit wrangler.toml: APP_ORIGIN = "https://warahgroup.github.io", SUPABASE_URL = your project URL
 npx wrangler secret put SUPABASE_SERVICE_KEY   # paste the service_role key
 npx wrangler secret put SUPABASE_ANON_KEY      # paste the anon key
 npx wrangler deploy
@@ -39,7 +39,7 @@ window.IR_CONFIG = { supabaseUrl: 'https://YOUR-PROJECT.supabase.co', supabaseAn
 ```
 The anon key is meant to be public; the database rules protect the data.
 
-## 5. Host the app
+## 5. Host the app (already done: GitHub Pages from the gh-pages branch; after editing config.js, update that branch)
 Cloudflare Pages > Create > Upload assets > upload the `web` folder. Open it, sign in with Google, then run the admin SQL from step 1.
 
 ## Who can do what (enforced by the database and the Worker, not by hiding buttons)

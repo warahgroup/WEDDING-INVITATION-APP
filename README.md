@@ -1,6 +1,6 @@
 # InviteReel: cinematic wedding invitations
 
-Live preview: https://warahgroup.github.io/wedding-invitation-app/ (Preview mode until the server is connected: see [GO-LIVE.md](GO-LIVE.md)).
+Live preview: https://warahgroup.github.io/WEDDING-INVITATION-APP/ (Preview mode until the server is connected: see [GO-LIVE.md](GO-LIVE.md)).
 
 - `web/`: the app (static, no build). Published to GitHub Pages from the `gh-pages` branch.
 - `backend/supabase/schema.sql`: database, roles and rules. `backend/worker/`: Cloudflare media Worker with hourly deletion. `backend/test/`: local tests.
