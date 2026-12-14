@@ -1,0 +1,18 @@
+name = "invitereel-media"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "invitereel-media"
+
+[triggers]
+# every hour at :05, so each wedding's files go soon after midnight in its own time zone
+crons = ["5 * * * *"]
+
+[vars]
+APP_ORIGIN = "https://your-app.pages.dev"          # comma separated if more than one
+SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+# Secrets (never in this file):
+#   npx wrangler secret put SUPABASE_SERVICE_KEY
+#   npx wrangler secret put SUPABASE_ANON_KEY

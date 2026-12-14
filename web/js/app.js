@@ -1,0 +1,1179 @@
+/* InviteReel app: home, templates, builder (studio + scene builder), guest invitation, dashboard */
+{
+const { TEMPLATES: T, GROUPS, FONTS, art } = window.WT;
+const L = window.WI18N;
+const C = window.CINE;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pad = n => String(n).padStart(2, '0');
+const byId = id => T.find(t => t.id === id) || T[0];
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>',
+  sound: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 010 8M18.5 5.5a9 9 0 010 13" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  mute: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z" fill="currentColor"/></svg>',
+  cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 18v2h16v-2" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7v1" stroke="currentColor" stroke-width="2.4"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z" fill="currentColor"/></svg>',
+  replay: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H8" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M9 1L5 4l4 3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  grip: '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><circle cx="9" cy="12" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="9" cy="18" r="1.6" fill="currentColor"/><circle cx="15" cy="18" r="1.6" fill="currentColor"/></svg>',
+  undo: '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M4 9h10a6 6 0 010 12h-3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>',
+  redo: '<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M20 9H10a6 6 0 000 12h3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>',
+  vol: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
+};
+// small icons for function types in the schedule timeline
+const FICON = {
+  haldi: '<svg class="ico" viewBox="0 0 32 32"><path d="M4 16h24a12 12 0 01-24 0z" fill="#f4b400"/><ellipse cx="16" cy="16" rx="12" ry="3" fill="#ffd54f"/></svg>',
+  mehndi: '<svg class="ico" viewBox="0 0 32 32"><path d="M10 30V14a2 2 0 014 0v-6a2 2 0 014 0v6-8a2 2 0 014 0v10l3-3a2 2 0 013 3l-6 8v6z" fill="#bc4b1a"/><circle cx="17" cy="20" r="3" fill="none" stroke="#ffd166"/></svg>',
+  music: '<svg class="ico" viewBox="0 0 32 32"><path d="M12 24V8l14-3v16" stroke="currentColor" stroke-width="2.4" fill="none"/><circle cx="9" cy="24" r="4" fill="currentColor"/><circle cx="23" cy="21" r="4" fill="currentColor"/></svg>',
+  fire: '<svg class="ico" viewBox="0 0 32 32"><path d="M16 3c2 6 8 8 8 15a8 8 0 01-16 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-9 1-12z" fill="#ff8c1a"/><path d="M16 18c1 2 3 3 3 6a3 3 0 01-6 0c0-2 2-3 3-6z" fill="#ffd166"/></svg>',
+  glass: '<svg class="ico" viewBox="0 0 32 32"><path d="M8 4h7l-1 9a3 3 0 01-5 0zM17 4h7l-1 9a3 3 0 01-5 0z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.5 15v11M20.5 15v11M8 27h7M17 27h7" stroke="currentColor" stroke-width="2"/></svg>',
+  moon: '<svg class="ico" viewBox="0 0 32 32"><path d="M20 4a12 12 0 100 24A10 10 0 0120 4z" fill="#d4af37"/></svg>',
+  rings: '<svg class="ico" viewBox="0 0 32 32"><circle cx="12" cy="19" r="8" fill="none" stroke="#e9c46a" stroke-width="3"/><circle cx="20" cy="19" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 6l2-3 2 3-2 3z" fill="#9ad3ff"/></svg>'
+};
+const ficon = n => { n = (n || '').toLowerCase(); return /haldi|pasupu|turmeric|manjal/.test(n) ? FICON.haldi : /mehndi|mehendi|henna/.test(n) ? FICON.mehndi : /sangeet|garba|dance|music/.test(n) ? FICON.music : /reception|party|dinner/.test(n) ? FICON.glass : /nikah|walima/.test(n) ? FICON.moon : /church|engage|ring|nichay|roka/.test(n) ? FICON.rings : FICON.fire; };
+
+/* ---------------- storage ---------------- */
+const KEY = 'invitereel.v1';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+const future = n => addDays(today(), n);
+// guest flow: opening and names, memories, the date, the video, the Mahal, all functions, RSVP, closing
+const DEF_SCENES = ['cover', 'couple', 'photo', 'announce', 'date', 'video', 'venue', 'family', 'schedule', 'rsvp', 'end'];
+const OFF_SCENES = ['couple', 'announce', 'family'];
+const defScenes = () => DEF_SCENES.map(k => ({ k, on: !OFF_SCENES.includes(k) }));
+// sample media shown until the couple uploads their own (original illustrations made for this app)
+const SAMPLE = { photos: ['sample:photo1', 'sample:photo2', 'sample:photo3'], video: 'sample:video', mahal: 'sample:mahal' };
+const SAMPLE_FILES = { 'sample:photo1': 'samples/photo1.jpg', 'sample:photo2': 'samples/photo2.jpg', 'sample:photo3': 'samples/photo3.jpg', 'sample:video': 'samples/video.mp4', 'sample:video-poster': 'samples/video-poster.jpg', 'sample:mahal': 'samples/mahal.jpg' };
+const isSample = id => typeof id === 'string' && id.startsWith('sample:');
+const sample = () => ({
+  tpl: 'gopuram', lang: 'en', lang2: '', muhurtham: '6:30 AM to 7:30 AM', tz: 'Asia/Kolkata', v5: 1,
+  bride: 'Meena', groom: 'Karthik', brideParents: 'Mr and Mrs Sundaram', groomParents: 'Mr and Mrs Raghavan',
+  message: 'With the blessings of our elders, we would love you to be part of our new beginning.', hashtag: '#MeenaWedsKarthik',
+  functions: [
+    { id: 'f1', name: 'Engagement', date: future(60), time: '17:00', venue: 'Lotus Hall', address: 'Lotus Hall, T Nagar, Chennai', map: '', dress: 'Silk sarees and veshti', desc: 'Exchange of rings and blessings from both families.' },
+    { id: 'f2', name: 'Mehendi and Sangeet', date: future(61), time: '18:30', venue: 'Banyan Lawns', address: 'Banyan Lawns, ECR, Chennai', map: '', dress: 'Green and yellow', desc: 'Henna, music and dance under the stars.' },
+    { id: 'f3', name: 'Wedding ceremony', date: future(62), time: '06:30', venue: 'Sri Lakshmi Kalyana Mandapam', address: 'Sri Lakshmi Kalyana Mandapam, Mylapore, Chennai', map: '', dress: 'Traditional', desc: 'The Muhurtham, followed by breakfast for all guests.' },
+    { id: 'f4', name: 'Reception', date: future(62), time: '19:00', venue: 'Lotus Hall', address: 'Lotus Hall, T Nagar, Chennai', map: '', dress: 'Festive', desc: 'Dinner and celebrations with family and friends.' }
+  ],
+  photos: [], videos: [], music: { kind: 'tone', id: 'nadaswaram', start: 0, name: 'Nadaswaram melody (built in)', vol: .9, fadeIn: 2 },
+  upi: 'meenakarthik@upi', contact: '+91 90000 00000', speed: 1, motion: 'full', particles: 'auto',
+  design: {}, lux: 1, scenes: defScenes(), media: { layout: 'auto', frame: 'auto', aspect: 'auto', tr: 'auto', per: 2.6, video: 'auto', meta: {} },
+  rsvps: [
+    { name: 'Anitha', at: Date.now() - 864e5, status: 'yes', fns: ['f1', 'f3', 'f4'], extra: 2, food: 'veg', msg: 'So happy for you both!' },
+    { name: 'Rahul', at: Date.now() - 7e7, status: 'yes', fns: ['f2', 'f4'], extra: 1, food: 'nonveg', msg: '' },
+    { name: 'Lakshmi aunty', at: Date.now() - 5e6, status: 'no', fns: [], extra: 0, food: 'veg', msg: 'Sorry, travelling. Blessings!' }
+  ],
+  wishes: [{ name: 'Divya', text: 'Wishing you a lifetime of love and laughter' }, { name: 'Arun', text: 'Congratulations, see you at the mandapam!' }, { name: 'Grandma', text: 'Live long and happily, my dears' }],
+  sample: true
+});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || sample(); } catch (e) { S = sample(); }
+// migrate older saves (v1) to the cinematic fields, keeping everything they had
+function migrate() {
+  S.design = S.design || {}; S.design.by = S.design.by || {};
+  if (!S.lux) { S.lux = 1; S.lang = 'en'; S.lang2 = ''; S.design.by = {}; ['opening', 'plate', 'ta'].forEach(k => delete S.design[k]); if (S.sample) (S.functions || []).forEach(f => { f.name = { Nichayathartham: 'Engagement', Muhurtham: 'Wedding ceremony', 'Mehndi and Sangeet': 'Mehendi and Sangeet' }[f.name] || f.name; }); }
+  if (!S.v5) { S.v5 = 1; S.scenes = defScenes(); S.photos = (S.photos || []).slice(0, 3); S.videos = (S.videos || []).slice(0, 1); delete S.guest; delete S.guestList; S.muhurtham = S.muhurtham || ''; }
+  S.tz = S.tz || (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata');
+  if (!Array.isArray(S.scenes)) S.scenes = defScenes();
+  for (const k of DEF_SCENES) if (!S.scenes.find(s => s.k === k)) S.scenes.splice(Math.max(0, S.scenes.length - 1), 0, { k, on: !OFF_SCENES.includes(k) });
+  S.rsvps = (S.rsvps || []).map(r => r.status ? r : { name: r.name, at: r.at, status: Object.keys(r.coming || {}).length ? 'yes' : 'no', fns: Object.keys(r.coming || {}), extra: Math.max(0, Math.max(0, ...Object.values(r.coming || {})) - 1), food: r.food, msg: r.msg });
+  S.media = Object.assign({ layout: 'auto', frame: 'auto', aspect: 'auto', tr: 'auto', per: 2.6, video: 'auto', meta: {} }, S.media || {}); S.media.meta = S.media.meta || {};
+  S.music = Object.assign({ vol: .9, fadeIn: 2 }, S.music || { kind: 'none', start: 0 });
+}
+migrate();
+let saveT;
+const save = () => { if (GUESTLINK) return; clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, 250); Hist.push(); };
+
+// undo / redo history (everything except guest replies and blessings)
+window.__IR = { get S() { return S; }, get gFilm() { return typeof gFilm !== 'undefined' ? gFilm : null; } };
+const Hist = {
+  st: [], i: -1, t: null, lock: false,
+  snap() { const { rsvps, wishes, ...rest } = S; return JSON.stringify(rest); },
+  init() { this.st = [this.snap()]; this.i = 0; },
+  push() { if (this.lock) return; clearTimeout(this.t); this.t = setTimeout(() => { const s = this.snap(); if (this.st[this.i] === s) return; this.st = this.st.slice(0, this.i + 1); this.st.push(s); if (this.st.length > 100) this.st.shift(); this.i = this.st.length - 1; updUndo(); }, 350); },
+  apply(s) { this.lock = true; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const keep = { rsvps: S.rsvps, wishes: S.wishes }; S = Object.assign(JSON.parse(s), keep); migrate(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } renderBuilder(true); this.lock = false; updUndo(); },
+  undo() { if (this.i > 0) { this.i--; this.apply(this.st[this.i]); toast('Undone'); } },
+  redo() { if (this.i < this.st.length - 1) { this.i++; this.apply(this.st[this.i]); toast('Redone'); } }
+};
+function updUndo() { const u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = Hist.i <= 0; if (r) r.disabled = Hist.i >= Hist.st.length - 1; }
+
+// media in IndexedDB
+const DB = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open('invitereel', 1); r.onupgradeneeded = () => r.result.createObjectStore('media'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+  const tx = async (mode, f) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('media', mode); const st = t.objectStore('media'); const q = f(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  return { put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => { }), get: k => tx('readonly', s => s.get(k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => { }), keys: () => tx('readonly', s => s.getAllKeys()).catch(() => []) };
+})();
+const urlCache = new Map();
+const REMOTE = (window.BE && BE.remote) || new Map(); // id -> URL served by the media Worker
+const SRV = () => !!(window.BE && BE.ready && BE.user); // signed in to a connected server
+const GUESTLINK = !!(window.BE && BE.guestSlug); // opened from a guest link: never write to this device's saved invitation
+const mediaURL = async id => { if (!id) return null; if (SAMPLE_FILES[id]) return SAMPLE_FILES[id]; if (REMOTE.has(id)) return REMOTE.get(id); if (urlCache.has(id)) return urlCache.get(id); const b = await DB.get(id); if (!b) return null; const u = URL.createObjectURL(b); urlCache.set(id, u); return u; };
+const meta = id => (S.media.meta[id] = S.media.meta[id] || { x: 50, y: 50, fit: 'cover', cap: '' });
+
+const lastDate = () => S.functions.map(f => f.date).filter(Boolean).sort().pop() || today();
+// media is deleted 3 days after the WEDDING date (the main ceremony), in the wedding's own time zone
+const weddingDate = () => (mainFn() || {}).date || lastDate();
+const deleteDate = () => addDays(weddingDate(), 3);
+const todayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return today(); } };
+const usePhotos = () => S.expired ? [] : (S.photos.length ? S.photos : SAMPLE.photos);
+const useVideo = () => S.expired ? null : (S.videos[0] || SAMPLE.video);
+const useMahal = () => S.expired ? null : (S.mahal || SAMPLE.mahal);
+const fmtDate = (iso, lang = 'en') => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); try { return new Date(y, m - 1, d).toLocaleDateString(lang === 'en' ? 'en-IN' : lang + '-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } };
+const fmtTime = (t, lang = 'en') => { if (!t) return ''; const [h, m] = t.split(':').map(Number); try { return new Date(2000, 0, 1, h, m).toLocaleTimeString(lang === 'en' ? 'en-IN' : lang + '-IN', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return t; } };
+const datePart = (iso, lang, o) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); try { return new Date(y, m - 1, d).toLocaleDateString(lang === 'en' ? 'en-IN' : lang + '-IN', o); } catch (e) { return ''; } };
+
+// enforce the 3-day rule on load, and clear media nobody uses any more
+async function enforceDelete() {
+  if (todayIn(S.tz) >= deleteDate() && (S.photos.length || S.videos.length || S.mahal || S.music.kind === 'file')) {
+    for (const id of await DB.keys()) await DB.del(id);
+    S.photos = []; S.videos = []; delete S.mahal; S.media.meta = {}; delete S.media.bride; delete S.media.groom; if (S.music.kind === 'file') S.music = { kind: 'none', start: 0, vol: .9, fadeIn: 2 };
+    S.expired = true; save();
+  }
+}
+async function gcMedia() { const used = new Set([...S.photos, ...S.videos, S.mahal || '', S.music.kind === 'file' ? S.music.id : '', ...S.videos.map(v => v + '-poster')]); for (const k of await DB.keys()) if (!used.has(k)) DB.del(k); }
+
+/* ---------------- fonts ---------------- */
+const loaded = new Set();
+const loadFont = fam => { if (!fam || loaded.has(fam)) return; loaded.add(fam); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + fam.replace(/ /g, '+') + '&display=swap'; document.head.appendChild(l); };
+FONTS.forEach(loadFont);
+// elegant display fonts for Indian scripts (headings, names); body uses the Noto Sans family from i18n
+const LDISP = { ta: 'Tiro Tamil', hi: 'Tiro Devanagari Hindi', mr: 'Tiro Devanagari Marathi', te: 'Tiro Telugu', kn: 'Tiro Kannada', ml: 'Noto Serif Malayalam', bn: 'Tiro Bangla', gu: 'Noto Serif Gujarati', pa: 'Tiro Gurmukhi', or: 'Noto Serif Oriya', ur: 'Noto Nastaliq Urdu' };
+const SCRIPTS = [[/[஀-௿]/, 'ta'], [/[ऀ-ॿ]/, 'hi'], [/[ఀ-౿]/, 'te'], [/[ಀ-೿]/, 'kn'], [/[ഀ-ൿ]/, 'ml'], [/[ঀ-৿]/, 'bn'], [/[઀-૿]/, 'gu'], [/[਀-੿]/, 'pa'], [/[଀-୿]/, 'or'], [/[؀-ۿ]/, 'ur']];
+const textLangs = () => { const s = [S.bride, S.groom, S.message, S.brideParents, S.groomParents, ...S.functions.map(f => f.name + f.venue)].join(' '); return SCRIPTS.filter(([re]) => re.test(s)).map(x => x[1]); };
+function fontStacks(fh, fb, langs) {
+  const ls = [...new Set(langs.filter(Boolean))];
+  ls.forEach(l => { loadFont(L[l]?.font); loadFont(LDISP[l]); });
+  const disp = ls.map(l => LDISP[l] ? `'${LDISP[l]}'` : '').filter(Boolean), body = ls.map(l => L[l]?.font ? `'${L[l].font}'` : '').filter(Boolean);
+  return { h: [`'${fh}'`, ...disp, ...body, 'serif'].join(','), b: [`'${fb}'`, ...body, 'sans-serif'].join(',') };
+}
+const langFont = code => L[code]?.font ? `'${L[code].font}',` : '';
+
+/* ---------------- audio: 30 s loop with crossfade, fades, volume, ducking for videos ---------------- */
+const Audio = (() => {
+  let ctx, src, gain, master, analyser, cur = null, muted = false, paused = false, ducked = false;
+  const tones = {
+    nadaswaram: { name: 'Nadaswaram melody', notes: [62, 64, 66, 69, 71, 69, 66, 64, 62, 66, 69, 74, 71, 69, 66, 64], w: 'sawtooth', bpm: 96 },
+    shehnai: { name: 'Shehnai tune', notes: [60, 62, 63, 67, 68, 67, 63, 62, 60, 63, 67, 72, 70, 68, 67, 63], w: 'square', bpm: 84 },
+    piano: { name: 'Soft piano', notes: [64, 67, 71, 72, 71, 67, 64, 62, 60, 64, 67, 72, 74, 72, 67, 64], w: 'triangle', bpm: 72 },
+    music_box: { name: 'Music box', notes: [76, 79, 83, 84, 83, 79, 76, 74, 72, 76, 79, 84, 86, 84, 79, 76], w: 'sine', bpm: 110 },
+    veena: { name: 'Veena raga', notes: [62, 66, 67, 69, 74, 72, 69, 67, 66, 62, 64, 66, 69, 71, 69, 66], w: 'triangle', bpm: 80 },
+    strings: { name: 'Cinematic strings', notes: [57, 60, 64, 67, 69, 67, 64, 60, 55, 59, 62, 67, 69, 71, 67, 62], w: 'sawtooth', bpm: 60 }
+  };
+  const ac = () => { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); analyser = ctx.createAnalyser(); analyser.fftSize = 64; master.connect(analyser).connect(ctx.destination); } return ctx; };
+  const synth = id => {
+    const t = tones[id] || tones.nadaswaram; const beat = 60 / t.bpm; const dur = t.notes.length * beat;
+    const off = new OfflineAudioContext(1, Math.ceil(44100 * dur), 44100);
+    t.notes.forEach((n, i) => { const o = off.createOscillator(), g = off.createGain(); o.type = t.w; o.frequency.value = 440 * 2 ** ((n - 69) / 12); const s = i * beat; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.18, s + .03); g.gain.exponentialRampToValueAtTime(.001, s + beat * .95); o.connect(g).connect(off.destination); o.start(s); o.stop(s + beat); });
+    const d = off.createOscillator(), dg = off.createGain(); d.frequency.value = 440 * 2 ** ((t.notes[0] - 81) / 12); dg.gain.value = .05; d.connect(dg).connect(off.destination); d.start(0); d.stop(dur);
+    return off.startRendering();
+  };
+  // cut the chosen 30 s and crossfade its tail into its head so the loop never clicks
+  const loopBuf = (buf, st) => {
+    const sr = buf.sampleRate, len = Math.min(30, buf.duration - st), X = Math.min(1.5, len / 6), N = Math.floor((len - X) * sr), XN = Math.floor(X * sr), s0 = Math.floor(st * sr);
+    const out = ac().createBuffer(buf.numberOfChannels, N, sr);
+    for (let c = 0; c < buf.numberOfChannels; c++) { const a = buf.getChannelData(c), o = out.getChannelData(c); for (let i = 0; i < N; i++) { let v = a[s0 + i] || 0; if (i < XN) { const k = i / XN; v = v * Math.sin(k * Math.PI / 2) + (a[s0 + N + i] || 0) * Math.cos(k * Math.PI / 2); } o[i] = v; } }
+    return out;
+  };
+  const bufCache = new Map();
+  const getBuf = async m => {
+    const k = m.kind + ':' + m.id + ':' + (m.kind === 'file' ? Math.round((m.start || 0) * 10) : ''); if (bufCache.has(k)) return bufCache.get(k);
+    let b = null;
+    if (m.kind === 'tone') b = await synth(m.id);
+    else if (m.kind === 'file') { let blob = await DB.get(m.id); if (!blob && REMOTE.has(m.id)) { try { blob = await (await fetch(REMOTE.get(m.id))).blob(); } catch (e) { } } if (blob) { const full = await ac().decodeAudioData(await blob.arrayBuffer()); b = loopBuf(full, m.start || 0); } }
+    bufCache.set(k, b); return b;
+  };
+  const stopNow = () => { try { src && src.stop(); } catch (e) { } src = null; cur = null; };
+  const stop = (fade = .5) => { if (!src || !ctx) return stopNow(); const s = src; const g = gain; try { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setValueAtTime(g.gain.value, ctx.currentTime); g.gain.linearRampToValueAtTime(0, ctx.currentTime + fade); s.stop(ctx.currentTime + fade + .05); } catch (e) { } src = null; cur = null; paused = false; emit(); };
+  const play = async (m) => {
+    if (!m || m.kind === 'none') return stop();
+    const c = ac(); if (c.state === 'suspended') await c.resume();
+    const buf = await getBuf(m); if (!buf) return;
+    stop(.4); paused = false; ducked = false;
+    src = c.createBufferSource(); src.buffer = buf; gain = c.createGain(); gain.gain.value = 0;
+    src.connect(gain).connect(master); master.gain.value = m.vol ?? .9;
+    src.loop = true; src.loopStart = 0; src.loopEnd = buf.duration;
+    src.start(0);
+    gain.gain.linearRampToValueAtTime(muted ? 0 : 1, c.currentTime + Math.max(.2, m.fadeIn ?? 2));
+    cur = { m, t0: c.currentTime, st: m.kind === 'file' ? (m.start || 0) : 0, len: buf.duration };
+    emit();
+  };
+  const pause = async (fade = .5) => { if (!src || paused) return; paused = true; gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime); gain.gain.linearRampToValueAtTime(0, ctx.currentTime + fade); emit(); await new Promise(r => setTimeout(r, fade * 1000 + 30)); if (paused) ctx.suspend(); };
+  const resume = async (fade = 1) => { if (!src || !paused) return; paused = false; await ctx.resume(); gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setValueAtTime(0, ctx.currentTime); gain.gain.linearRampToValueAtTime(muted ? 0 : 1, ctx.currentTime + fade); emit(); };
+  const duck = on => { if (on && src && !paused) { ducked = true; pause(.6); } else if (!on && ducked) { ducked = false; resume(1.2); } };
+  const setMuted = v => { muted = v; if (gain && ctx) gain.gain.linearRampToValueAtTime(v ? 0 : 1, ctx.currentTime + .3); emit(); };
+  const setVol = v => { if (master) master.gain.value = v; };
+  const pos = () => cur && ctx && !paused ? cur.st + ((ctx.currentTime - cur.t0) % cur.len) : null;
+  const subs = new Set(); const emit = () => subs.forEach(f => f());
+  return { play, stop, pause, resume, duck, tones, setMuted, setVol, isMuted: () => muted, playing: () => !!src && !paused, decode: async blob => ac().decodeAudioData(await blob.arrayBuffer()), pos, ac, analyser: () => analyser, on: f => (subs.add(f), () => subs.delete(f)) };
+})();
+
+/* ---------------- look: template + the couple's studio choices ---------------- */
+const PALNAMES = ['Original', 'Warm sunset', 'Jewel tones', 'Soft pastel', 'Midnight', 'Complement'];
+const hex2hsl = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S2 = 0; const Lh = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; S2 = Lh > .5 ? d / (2 - mx - mn) : d / (mx + mn); H = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H *= 60; } return [H, S2 * 100, Lh * 100]; };
+const hsl2hex = (h, s, l) => { h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(100, s)) / 100; l = Math.max(0, Math.min(100, l)) / 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
+const lum = h => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(h.replace('#', '').slice(i - 1, i + 1), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const fixInk = (ink, bg, need) => { let [h, s, l] = hex2hsl(ink); const dark = lum(bg) > .3; for (let i = 0; i < 40 && contrast(hsl2hex(h, s, l), bg) < need; i++) l += dark ? -2.5 : 2.5; return hsl2hex(h, s, l); };
+const repair = p => { p.ink = fixInk(p.ink, p.bg, 7); p.acc = fixInk(p.acc, p.bg, 3); return p; };
+function harmonies(p0) {
+  const [ah, as, al] = hex2hsl(p0.acc), [bh, bs, bl] = hex2hsl(p0.bg), [ch, cs, cl] = hex2hsl(p0.acc2);
+  const dark = bl < 45;
+  return [
+    { ...p0 },
+    repair({ bg: hsl2hex(ah + 20, Math.min(80, bs + 10), dark ? 14 : 92), bg2: hsl2hex(ah + 30, 70, dark ? 22 : 97), ink: hsl2hex(ah, 50, dark ? 92 : 16), acc: hsl2hex(ah + 15, 85, dark ? 62 : 44), acc2: hsl2hex(ch + 25, 85, 58) }),
+    repair({ bg: hsl2hex(ah - 30, 60, 13), bg2: hsl2hex(ah - 30, 55, 22), ink: '#fdf3dc', acc: hsl2hex(45, 75, 58), acc2: hsl2hex(ah + 150, 60, 45) }),
+    repair({ bg: hsl2hex(ah, 60, 94), bg2: '#ffffff', ink: hsl2hex(ah, 35, 22), acc: hsl2hex(ah, 55, 55), acc2: hsl2hex(ch, 45, 72) }),
+    repair({ bg: hsl2hex(225, 45, 10), bg2: hsl2hex(230, 40, 20), ink: '#eef1ff', acc: hsl2hex(ah, 70, 70), acc2: hsl2hex(ch, 60, 62) }),
+    repair({ bg: p0.bg, bg2: p0.bg2, ink: p0.ink, acc: p0.acc, acc2: hsl2hex(ah + 180, Math.max(50, as), Math.min(65, Math.max(45, al))) })
+  ];
+}
+function fromColour(hex, darkBg) {
+  const [h, s] = hex2hsl(hex);
+  return repair({ bg: hsl2hex(h, Math.min(60, s), darkBg ? 11 : 94), bg2: hsl2hex(h + 10, Math.min(55, s), darkBg ? 20 : 98), ink: hsl2hex(h, 40, darkBg ? 93 : 14), acc: hex, acc2: hsl2hex(h + 40, Math.max(55, s), 58) });
+}
+const FH_OPTS = ['Cinzel', 'Playfair Display', 'Cormorant Garamond', 'Great Vibes', 'Pinyon Script', 'Parisienne', 'Italiana', 'Marcellus', 'Yeseva One', 'Abril Fatface', 'Pacifico', 'Fredoka', 'Caveat', 'Bebas Neue', 'Amiri', 'Josefin Sans'];
+const FB_OPTS = ['Lora', 'Nunito', 'DM Sans', 'Cormorant Garamond', 'Josefin Sans', 'Poppins', 'Mulish', 'Libre Baskerville'];
+function look(t, pure) {
+  const w = C.W[t.id] || {}, d = pure ? {} : (S.design || {}), by = pure ? {} : ((d.by || {})[t.id] || {});
+  return {
+    t, w, p: by.p || t.p, fh: by.fh || t.fh, fb: by.fb || t.fb,
+    open: d.opening && d.opening !== 'auto' ? d.opening : w.open || 'zoom',
+    tr: d.tr && d.tr !== 'auto' ? [d.tr] : (w.tr || ['fade']), ta: d.ta && d.ta !== 'auto' ? d.ta : (w.ta || t.la),
+    amp: (d.intensity ?? 1) * (S.motion === 'less' ? 0 : 1), plate: d.plate && d.plate !== 'auto' ? d.plate : (w.plate || 'card'),
+    front: d.front !== false, deco: d.deco !== false, grade: d.grade !== false, parallax: d.parallax !== false,
+    ts: d.ts || 1, pos: d.pos || 'auto', cam: w.cam || ['push'], fx: w.fx || [['petals', 10]], photo: w.photo || 'cinema', frame: w.frame || 'gold'
+  };
+}
+const tvars = (lk, langs) => { const f = fontStacks(lk.fh, lk.fb, langs); return `--t-bg:${lk.p.bg};--t-bg2:${lk.p.bg2};--t-ink:${lk.p.ink};--t-acc:${lk.p.acc};--t-acc2:${lk.p.acc2};--fh:${f.h};--fb:${f.b};--ts:${lk.ts}`; };
+const darkPal = p => lum(p.bg) < .2;
+
+function countdown() {
+  const f = [...S.functions].filter(f => f.date).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).find(f => new Date(f.date + 'T' + (f.time || '00:00')) > new Date()) || S.functions[0];
+  if (!f || !f.date) return { d: 0, h: 0, m: 0, s: 0, f };
+  const ms = Math.max(0, new Date(f.date + 'T' + (f.time || '00:00')) - new Date());
+  return { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60, f };
+}
+const mainFn = () => S.functions.find(f => /muhur|wedding|kalyan|nikah|church|vivah|lagna|biye|shaadi|anand/i.test(f.name)) || S.functions[0];
+const mapsLink = f => f.map && /^https?:\/\//.test(f.map) ? f.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(f.address || f.venue || '');
+const calLink = f => {
+  const st = (f.date || today()).replace(/-/g, '') + 'T' + (f.time || '09:00').replace(':', '') + '00';
+  const [h, m] = (f.time || '09:00').split(':').map(Number); const e = new Date(2000, 0, 1, h + 3, m);
+  const en = (f.date || today()).replace(/-/g, '') + 'T' + pad(e.getHours()) + pad(e.getMinutes()) + '00';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(`${f.name}: ${S.bride} & ${S.groom}`) + '&dates=' + st + '/' + en + '&location=' + encodeURIComponent(f.address || f.venue || '');
+};
+
+/* ---------------- scene catalogue ---------------- */
+const SCN = { cover: 'Opening: bride and groom', couple: 'Bride and groom portraits', announce: 'Invitation message', photo: 'Wedding memories (photos)', video: 'Wedding video', date: 'Wedding date and announcement', schedule: 'All functions', venue: 'Mahal and location', family: 'Families', rsvp: 'RSVP checklist', end: 'Closing and replay' };
+const SDUR = { cover: 6, couple: 7, announce: 6.5, photo: 0, video: 0, date: 8.5, schedule: 0, venue: 9, family: 6.5, rsvp: 9, end: 8 };
+const SBG = { auto: 'Template world', soft: 'Soft glow behind text', glow: 'Accent glow', plain: 'Plain colour', dark: 'Darkened' };
+
+/* ---------------- film player: a sequence of scenes ---------------- */
+let FID = 0;
+class Film {
+  constructor(host, opts = {}) {
+    this.host = host; this.o = Object.assign({ guest: false, autoplay: true, music: false, mini: false, lang: null, opening: 'auto', startAt: 0, pure: false, player: true }, opts);
+    this.i = -1; this.timer = null; this.paused = false; this.uid = ++FID; this.dead = false;
+    this.pd = e => this.down(e); this.pu = e => this.up(e); this.pl = () => { if (this.hold) { this.hold = false; this.resume(); } };
+    host.addEventListener('pointerdown', this.pd); host.addEventListener('pointerup', this.pu); host.addEventListener('pointerleave', this.pl);
+  }
+  get t() { return byId(this.o.tpl || S.tpl); }
+  get lang() { return this.o.lang || S.lang || 'en'; }
+  tr(k) { return (L[this.lang] || L.en)[k] || L.en[k] || ''; }
+  tr2(k) { const l2 = S.lang2 && S.lang2 !== this.lang ? L[S.lang2] : null; return l2 ? (l2[k] || '') : ''; }
+  async buildScenes() {
+    const lk = this.lk, lang = this.lang, t = this.t, ta = lk.ta, R = C.reveal;
+    const names = [S.bride || 'Bride', S.groom || 'Groom'], c = countdown(), mf = mainFn() || {};
+    const g1 = C.graphemes(names[0])[0] || '', g2 = C.graphemes(names[1])[0] || '';
+    const deco = k => lk.deco && lk.w.deco && lk.w.deco[k] && C.DECO[lk.w.deco[k]] ? `<div class="deco">${C.DECO[lk.w.deco[k]](lk.p)}</div>` : '';
+    const sec = (txt, cls = 's-small') => txt ? `<div class="${cls}">${esc(txt)}</div>` : '';
+    const out = [];
+    const cfgs = (S.scenes || DEF_SCENES.map(k => ({ k, on: true }))).filter(s => s.on !== false);
+    const photoIds = usePhotos().slice(0, 3), vid = useVideo(), mahalId = useMahal();
+    const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 40, fit: m.fit, cap: m.cap } : null; }))).filter(Boolean);
+    const video = !this.o.mini && vid ? await mediaURL(vid) : null;
+    const poster = !this.o.mini && vid ? await mediaURL(vid + '-poster') : null;
+    const mahal = !this.o.mini && mahalId ? await mediaURL(mahalId) : null, mm = S.media.meta[mahalId] || {};
+    const smp = on => on ? `<span class="smp">${esc(this.tr('sample') || 'Sample')}</span>` : '';
+    const portrait = async k => { const id = S.media[k]; return id && S.photos.includes(id) ? { u: await mediaURL(id), m: S.media.meta[id] || {} } : null; };
+    const pb = this.o.mini ? null : await portrait('bride'), pg = this.o.mini ? null : await portrait('groom');
+    const medal = (p, g) => `<div class="medal">${p && p.u ? `<img src="${p.u}" alt="" style="object-position:${p.m.x ?? 50}% ${p.m.y ?? 50}%">` : esc(g)}</div>`;
+    const titleCards = t.id === 'trailer' && lang === 'en' ? ['Two families', 'One love story', 'This season'] : null;
+    let tc = 0;
+    for (const cfg of cfgs) {
+      const k = cfg.k; let html = '', dur = (cfg.dur || SDUR[k] || 6) * 1000, extra = {};
+      if (k === 'cover') html = `<div class="s-pre">${esc(this.tr('together'))}</div><div class="s-big ta-${ta}">${R(names[0], ta)}</div><div class="s-amp">${esc(this.tr('and'))}</div><div class="s-big ta-${ta}">${R(names[1], ta, .5)}</div><div class="ornl"></div>${S.brideParents || S.groomParents ? `<div class="s-small">${esc([S.brideParents, S.groomParents].filter(Boolean).join(' · '))}</div>` : ''}${sec(this.tr2('together'))}`;
+      else if (k === 'couple') html = `<div class="s-pre">${esc(this.tr('invite'))}</div><div class="couple"><div class="pp">${medal(pb, g1)}<div class="who">${esc(this.tr('bride'))}</div><div class="nm ta-hand">${R(names[0], 'hand', .4)}</div>${S.brideParents ? `<div class="par">${esc(S.brideParents)}</div>` : ''}</div><div class="heart">${ICON.heart}</div><div class="pp">${medal(pg, g2)}<div class="who">${esc(this.tr('groom'))}</div><div class="nm ta-hand">${R(names[1], 'hand', .9)}</div>${S.groomParents ? `<div class="par">${esc(S.groomParents)}</div>` : ''}</div></div>${S.hashtag ? `<div class="s-small hash">${esc(S.hashtag)}</div>` : ''}`;
+      else if (k === 'announce') html = `<div class="monogram">${esc(g1)}<small style="font-size:.5em;margin:0 .2em">${esc(this.tr('and'))}</small>${esc(g2)}</div><div class="s-mid ta-word">${R(this.tr('invite'), 'word', .4)}</div>${S.message ? `<div class="s-txt">${esc(S.message)}</div>` : ''}${sec(this.tr2('invite'))}`;
+      else if (k === 'photo') { if (!photos.length) continue; const ly = S.media.layout && S.media.layout !== 'auto' ? S.media.layout : lk.photo; const fr = S.media.frame && S.media.frame !== 'auto' ? S.media.frame : lk.frame; extra = { photos, ly, fr }; dur = (cfg.dur ? cfg.dur * 1000 : Math.min(30000, 1800 + photos.length * (S.media.per || 2.6) * 1000 * (ly === 'magazine' ? .7 : 1))); html = `<div class="media">${C.photoLayout(ly, photos, { frame: fr, aspect: S.media.aspect, names: `${names[0]} ${this.tr('and')} ${names[1]}`, title: this.tr('gal'), date: '', video: null })}${smp(isSample(photoIds[0]))}</div>`; }
+      else if (k === 'video') { if (!video) continue; const vp = S.media.video && S.media.video !== 'auto' ? S.media.video : 'framed'; extra = { video }; dur = cfg.dur ? cfg.dur * 1000 : 12000; html = `<div class="media vmedia" data-noflip><div class="s-pre vtitle">${esc(this.tr('video') || 'Our wedding film')}</div><div class="vid ${vp}"><div class="vf"><video data-src="${video}" ${poster ? `poster="${poster}"` : ''} playsinline preload="metadata" controls controlslist="nodownload"></video><button type="button" class="vplay" data-act="vplay" aria-label="Play the wedding video"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></button><button type="button" class="vfs" data-act="vfs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>${S.media.vcap ? `<div class="vcap">${esc(S.media.vcap)}</div>` : ''}</div>${smp(isSample(vid))}${this.o.guest ? `<button type="button" class="s-link ghost vnext" data-act="next">${esc(this.tr('next') || 'Continue')}</button>` : ''}</div>`; }
+      else if (k === 'date') { const wd = mf.date; html = `<div class="s-pre">${esc(this.tr('save'))}</div><div class="dnames">${esc(names[0])} <i>${esc(this.tr('and'))}</i> ${esc(names[1])}</div><div class="bigdate dreveal"><b>${esc(datePart(wd, lang, { day: 'numeric' }))}</b><span><span>${esc(datePart(wd, lang, { month: 'long' }))}</span><span>${esc(datePart(wd, lang, { year: 'numeric' }))}</span><span>${esc(datePart(wd, lang, { weekday: 'long' }))}</span></span></div><div class="dline"><span>${esc(mf.name || '')}</span><span>${esc(fmtTime(mf.time, lang))}</span></div>${S.muhurtham ? `<div class="dmuh"><small>${esc(this.tr('muhurtham') || 'Muhurtham')}</small><b>${esc(S.muhurtham)}</b></div>` : ''}${mf.venue || mf.address ? `<div class="s-small dven">${ICON.pin}${esc(mf.venue || mf.address)}</div>` : ''}<div class="cd">${['d', 'h', 'm', 's'].map(x => `<div><b data-cd="${x}">${c[x]}</b><span>${esc(this.tr(x))}</span></div>`).join('')}</div>${sec(this.tr2('save'))}`; }
+      else if (k === 'schedule') { if (!S.functions.length) continue; dur = cfg.dur ? cfg.dur * 1000 : 4000 + Math.min(6, S.functions.length) * 1400; html = `<div class="s-mid">${esc(this.tr('funcs'))}</div><div class="tl">${S.functions.slice(0, 6).map(f => `<a href="${mapsLink(f)}" target="_blank" rel="noopener" data-noflip>${ficon(f.name)}<b>${esc(f.name)}</b><i>${esc(datePart(f.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</i><br><small>${esc(f.venue || f.address || '')}</small>${f.desc ? `<em>${esc(f.desc)}</em>` : ''}</a>`).join('')}</div>`; }
+      else if (k === 'venue') {
+        const v0 = mf; if (!v0 || !(v0.venue || v0.address)) continue;
+        const others = []; S.functions.forEach(f => { const key = (f.venue || f.address || '').trim(); if (f !== v0 && key && key !== (v0.venue || v0.address || '').trim() && !others.find(o => o.key === key)) others.push({ key, f }); });
+        html = `<div class="s-pre">${esc(this.tr('venue'))}</div>${mahal ? `<figure class="mahal"><img src="${mahal}" alt="${esc(v0.venue || 'Wedding venue')}" style="object-position:${mm.x ?? 50}% ${mm.y ?? 50}%">${smp(isSample(mahalId))}</figure>` : ''}<div class="vcard"><b>${esc(v0.venue || v0.address)}</b><span>${esc(v0.address || '')}</span></div><div class="btnrow"><a class="s-link" href="${mapsLink(v0)}" target="_blank" rel="noopener" data-noflip>${ICON.pin}${esc(this.tr('dir'))}</a></div>${others.length ? `<div class="s-small vother">${others.slice(0, 3).map(o => `<a href="${mapsLink(o.f)}" target="_blank" rel="noopener" data-noflip>${esc(o.f.name)}: ${esc(o.key)}</a>`).join('')}</div>` : ''}`;
+      }
+      else if (k === 'family') { if (!S.brideParents && !S.groomParents) continue; html = `<div class="s-mid">${esc(this.tr('family'))}</div><div class="fam"><div><small>${esc(this.tr('bfam'))}</small><b>${esc(S.brideParents || '')}</b></div><div><small>${esc(this.tr('gfam'))}</small><b>${esc(S.groomParents || '')}</b></div></div><div class="s-txt">${esc(this.tr('bless'))}</div>`; }
+      else if (k === 'rsvp') { if (!S.functions.length) continue; const r = (typeof myReply !== 'undefined' && myReply) || { fns: [] }; html = `<div class="s-mid">${esc(this.tr('attend'))}</div><div class="s-small">${esc(this.tr('pick'))}</div><div class="rlist">${S.functions.slice(0, 6).map(f => `<label data-noflip><input type="checkbox" data-rs="${f.id}" ${(r.fns || []).includes(f.id) ? 'checked' : ''}><span>${esc(f.name)}<small>${esc(datePart(f.date, lang, { day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</small></span></label>`).join('')}</div><button type="button" class="s-link" data-act="rsvp">${esc(this.tr('confirm'))}</button>`; }
+      else if (k === 'end') html = `<div class="s-big ta-${ta}">${R(this.tr('see'), ta)}</div>${sec(this.tr2('see'), 's-txt')}<div class="s-txt">${esc(names[0])} ${esc(this.tr('and'))} ${esc(names[1])}</div>${S.hashtag ? `<div class="s-small hash">${esc(S.hashtag)}</div>` : ''}<div class="btnrow"><button class="s-link" type="button" data-act="open">${esc(this.o.guest ? this.tr('open') : this.tr('replay'))}</button>${this.o.guest ? `<button class="s-link ghost" type="button" data-act="replay">${ICON.replay}${esc(this.tr('replay'))}</button>` : ''}</div>`;
+      out.push({ k, html, dur, cfg, deco: deco(k), ...extra });
+      if (titleCards && tc < titleCards.length && ['cover', 'couple', 'announce'].includes(k)) out.push({ k: 'titlecard', html: `<div class="s-big ta-kinetic">${R(titleCards[tc++], 'kinetic')}</div>`, dur: 2600, cfg: { k: 'titlecard', tr: 'slam' }, deco: '' });
+    }
+    return out;
+  }
+  mapArt() {
+    return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="color-mix(in srgb,var(--t-bg2) 85%,#fff)"/><path d="M-10 220 C80 180 140 260 220 230 S360 170 410 200" stroke="#9ad0ec" stroke-width="22" fill="none" opacity=".7"/>${[[40, 60, 70, 50], [250, 40, 90, 60], [300, 230, 80, 50], [60, 180, 60, 40]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#b7dfa5" opacity=".7"/>`).join('')}<g stroke="#fff" stroke-linecap="round" fill="none"><path class="road" pathLength="1" d="M0 130 H400" stroke-width="12"/><path class="road" pathLength="1" d="M160 0 V300" stroke-width="10"/><path class="road" pathLength="1" d="M0 40 Q200 90 400 20" stroke-width="7"/><path class="road" pathLength="1" d="M260 300 Q280 150 400 110" stroke-width="7"/></g><g stroke="color-mix(in srgb,var(--t-acc) 50%,#999)" stroke-width="1.5" fill="none" stroke-dasharray="4 6"><path class="road" pathLength="1" d="M120 114 Q200 150 272 174"/></g></svg>`;
+  }
+  async render() {
+    const t = this.t, lang = this.lang, rtl = L[lang]?.rtl;
+    const lk = this.lk = look(t, this.o.pure || (this.o.tpl && this.o.tpl !== S.tpl));
+    const langs = [lang, S.lang2, ...textLangs()];
+    const scenes = this.scenes = await this.buildScenes();
+    const hero = await heroPhoto(this.o.mini);
+    if (this.dead) return;
+    const sp = S.speed || 1, w = lk.w;
+    const front = lk.front ? frontHTML(w, lk.p) : '';
+    const pos = s => { const p = s.cfg.pos && s.cfg.pos !== 'auto' ? s.cfg.pos : lk.pos; return p && p !== 'auto' ? ' pos-' + p : ''; };
+    const showMP = this.o.player && !this.o.mini && S.music.kind !== 'none';
+    this.host.innerHTML = `<div class="notch"></div><div class="film tpl-${t.id} grp-${t.group}${w.lux ? ' lux' : ''} plate-${lk.plate}${rtl ? ' rtl' : ''}${lk.amp <= 0 || C.reduced() ? ' still' : ''}" dir="${rtl ? 'rtl' : 'ltr'}" style="${tvars(lk, langs)};font-family:var(--fb)">
+      <div class="lyr back"><div class="px">${w.back ? w.back(lk.p) : ''}</div></div>
+      ${hero ? `<div class="lyr hero"><img src="${hero.u}" alt="" style="object-position:${hero.m.x ?? 50}% ${hero.m.y ?? 35}%"></div>` : ''}
+      <div class="lyr mid"><div class="px">${w.mid ? w.mid(lk.p) : art(t)}</div></div>
+      ${S.motion === 'less' ? '' : '<canvas class="pfx"></canvas>'}
+      <div class="scenes">${scenes.map((s, i) => `<section class="scene k-${s.k}${pos(s)}" data-i="${i}"><div class="sbg ${s.cfg.bg && s.cfg.bg !== 'auto' ? s.cfg.bg : (['schedule', 'rsvp', 'venue', 'family'].includes(s.k) ? 'soft' : '')}"></div>${s.cfg.deco === false ? '' : s.deco || ''}${s.k === 'photo' || s.k === 'video' ? s.html : `<div class="sc">${s.html}</div>`}</section>`).join('')}</div>
+      <div class="lyr front"><div class="px">${front}</div></div>
+      <div class="grade">${lk.grade ? C.grade(w.grade || ['vignette']) : ''}</div>
+      ${this.o.mini ? '' : `<div class="bars">${scenes.map(() => '<i><b></b></i>').join('')}</div>`}
+      ${this.o.mini ? '' : `<div class="ctrl"><button type="button" data-act="pp" aria-label="Pause">${ICON.pause}</button><button type="button" data-act="replay" aria-label="Replay from the opening">${ICON.replay}</button></div>`}
+      ${showMP ? `<div class="mp" role="group" aria-label="Music"><button type="button" class="disc" data-act="mus" aria-label="Play or pause music"></button><canvas aria-hidden="true"></canvas><span class="nm">${esc((S.music.name || '').replace(/\.[a-z0-9]+$/i, ''))}</span><button type="button" data-act="vol" aria-label="Volume">${ICON.vol}</button><input type="range" min="0" max="1" step=".05" value="${S.music.vol ?? .9}" aria-label="Volume" data-noflip></div>` : ''}
+    </div>`;
+    this.film = $('.film', this.host);
+    $$('.bars i', this.host).forEach((b, i) => b.style.setProperty('--dur', (scenes[i].dur / sp) + 'ms'));
+    // depth: parallax and particles
+    const px = $$('.lyr .px', this.film);
+    this.depth = new C.Depth(this.film, [[px[0], 5], [px[1], 11], [$('.scenes', this.film), 3], [px[2], 20]], lk.parallax && !this.o.mini ? lk.amp : 0);
+    const cv = $('.pfx', this.film);
+    if (cv && !C.reduced()) {
+      const ov = S.particles && S.particles !== 'auto' && !this.o.pure && !(this.o.tpl && this.o.tpl !== S.tpl) ? (S.particles === 'none' ? [] : [[S.particles === 'grain' ? 'dust' : S.particles, 18]]) : lk.fx;
+      this.fx = new C.Particles(cv, this.o.mini ? ov.map(([k, n]) => [k, Math.ceil(n * .5)]) : ov, { ...lk.p, dark: darkPal(lk.p), fl: w.fl }, { intensity: Math.max(.3, lk.amp || .5), depth: this.depth });
+      this.io = new IntersectionObserver(es => es.forEach(e => { this.visible = e.isIntersecting; if (e.isIntersecting && !this.paused) this.fx.start(); else this.fx.stop(); }), { rootMargin: '60px' });
+      this.io.observe(this.film);
+    }
+    this.film.addEventListener('click', e => this.click(e));
+    this.film.addEventListener('change', e => { const c = e.target.closest('[data-rs]'); if (!c) return; if (typeof myReply !== 'undefined') { myReply = myReply || newReply(); const set = new Set(myReply.fns); if (c.checked) set.add(c.dataset.rs); else set.delete(c.dataset.rs); myReply.fns = [...set]; } this.hold2(); });
+    const vr = $('.mp input', this.film); if (vr) vr.addEventListener('input', () => { S.music.vol = +vr.value; Audio.setVol(+vr.value); save(); });
+    if (showMP) { const mp = $('.mp', this.film); const upd = () => mp.classList.toggle('playing', Audio.playing()); upd(); this.offAud = Audio.on(upd); this.stopWave = C.wave($('.mp canvas', this.film), Audio.analyser(), '#fff'); }
+    // opening
+    const mode = this.o.opening;
+    if (mode && lk.open !== 'none' && C.OPEN[lk.open] && !this.o.mini) await this.opening(mode === 'tap');
+    else this.go(this.o.startAt || 0, !this.o.autoplay);
+  }
+  async opening(waitTap) {
+    const lk = this.lk, id = lk.open, O = C.OPEN[id], mf = mainFn() || {};
+    const names = [S.bride || 'Bride', S.groom || 'Groom'];
+    const ctx = { guest: waitTap, tap: this.tr('tap'), n1: names[0], n2: names[1], i1: C.graphemes(names[0])[0] || '', i2: C.graphemes(names[1])[0] || '', together: this.tr('together'), date: fmtDate(mf.date, this.lang), studio: this.lang === 'en' ? 'Two families present' : this.tr('together'), uid: this.uid, burst: (x, y, n) => this.fx && this.fx.burst(x, y, n, (this.lk.w.tap || 'gold')) };
+    const op = document.createElement('div'); op.className = 'op op-' + id; op.innerHTML = O.html(ctx); this.film.appendChild(op); this.op = op;
+    this.go(0, true);
+    const run = async () => { op.classList.add('go'); if (C.reduced()) { await C.an(op, [{ opacity: 1 }, { opacity: 0 }], 400); } else await O.run(op, ctx); op.remove(); if (this.op === op) this.op = null; if (!this.dead) this.go(0); };
+    if (waitTap) { this.waiting = run; }
+    else { await C.wait(450); if (!this.dead) await run(); }
+  }
+  replay() { if (this.op) return; this.i = -1; $$('.scene', this.film).forEach(s => { s.getAnimations().forEach(a => a.cancel()); s.classList.remove('on'); }); this.paused = false; this.opening(false); }
+  click(e) {
+    const a = e.target.closest('[data-act]'); if (!a) return; e.stopPropagation();
+    const act = a.dataset.act;
+    if (act === 'go' && this.waiting) { const go = this.waiting; this.waiting = null; this.started = true; if (this.o.guest) gStarted = true; if (this.o.music) Audio.play(S.music); go(); return; }
+    if (act === 'pp') { this.paused ? this.resume() : this.pause(); a.innerHTML = this.paused ? ICON.play : ICON.pause; }
+    if (act === 'mus') { if (Audio.playing()) Audio.pause(); else if (this.o.music || !Audio.playing()) { if (!Audio.pos() && !Audio.playing()) Audio.play(S.music); else Audio.resume(); } }
+    if (act === 'vol') $('.mp', this.film).classList.toggle('vol');
+    if (act === 'replay') this.replay();
+    if (act === 'next') this.next();
+    if (act === 'vplay') { const v = $('.scene.on video', this.film); if (v) { v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => { }); }); } }
+    if (act === 'vfs') { const v = $('.scene.on video', this.film); if (v) { if (v.requestFullscreen) v.requestFullscreen().catch(() => { }); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); } }
+    if (act === 'open') { if (this.o.onOpen) this.o.onOpen(); else this.replay(); }
+    if (act === 'rsvp') { if (this.o.onRsvp) this.o.onRsvp(); else { toast('Guests confirm here, then fill the reply form'); } }
+    if (act === 'pin') { const v = this.scenes[this.i].vs?.[+a.dataset.v]; if (!v) return; const f = v.f, card = $('.scene.on .vcard', this.film); card.innerHTML = `<b>${esc(f.venue || f.address)}</b><span>${esc(f.address || '')}</span><span>${esc(f.name)} · ${esc(fmtDate(f.date, this.lang))}</span>`; const l = $$('.scene.on .btnrow a', this.film); if (l[0]) l[0].href = mapsLink(f); if (l[1]) l[1].href = calLink(f); this.hold2(); }
+  }
+  hold2() { if (!this.paused) { this.pause(); const b = $('[data-act=pp]', this.film); if (b) b.innerHTML = ICON.play; } }
+  go(i, hold) {
+    if (!this.film || this.dead) return;
+    clearTimeout(this.timer); clearInterval(this.cdT); this.stopLy && this.stopLy(); this.stopLy = null;
+    const n = this.scenes.length; if (!n) return;
+    const prev = this.i; this.i = ((i % n) + n) % n;
+    const sc = this.scenes[this.i], els = $$('.scene', this.film), el = els[this.i], pel = prev >= 0 && prev !== this.i ? els[prev] : null;
+    this.paused = false; this.film.getAnimations({ subtree: true }).forEach(a => { if (a.playState === 'paused') a.play(); });
+    if (pel) { pel.classList.remove('on'); $$('video', pel).forEach(v => { v.pause(); }); if (this.scenes[prev].k === 'video') Audio.duck(false); }
+    el.getAnimations().forEach(a => a.cancel()); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    const trs = this.lk.tr, trId = sc.cfg.tr && sc.cfg.tr !== 'auto' ? sc.cfg.tr : trs[this.i % trs.length];
+    if (pel || this.i > 0) C.transition(this.film, pel, el, trId, S.speed || 1);
+    const cam = this.lk.cam[this.i % this.lk.cam.length];
+    C.camera([[$('.lyr.back', this.film), .5], [$('.lyr.mid', this.film), 1], [$('.lyr.front', this.film), 1.5]], cam, sc.dur / (S.speed || 1), this.lk.amp);
+    this.film.classList.toggle('dimworld', ['schedule', 'rsvp', 'venue', 'family', 'date'].includes(sc.k)); this.film.classList.toggle('heroon', ['cover', 'end', 'announce'].includes(sc.k));
+    $$('.bars i', this.film).forEach((b, k) => { b.className = k < this.i ? 'dn' : ''; });
+    if (hold) { this.paused = true; return; }
+    const bar = $$('.bars i', this.film)[this.i]; if (bar) { void bar.offsetWidth; bar.className = 'run'; }
+    if (sc.k === 'photo') this.stopLy = C.runLayout(el, sc.ly, sc.photos, { per: (S.media.per || 2.6) * 1000 / (S.speed || 1), tr: S.media.tr, paused: () => this.paused });
+    if (sc.k === 'video') {
+      const v = $('video', el), box = $('.vf', el);
+      if (v) {
+        if (v.dataset.src) { v.src = v.dataset.src; v.removeAttribute('data-src'); }
+        v.onloadedmetadata = () => { if (v.videoWidth && box) box.style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`; };
+        if (v.readyState >= 1) v.onloadedmetadata();
+        v.onplay = () => { el.classList.add('vplaying'); if (!v.muted) Audio.duck(true); if (this.o.guest) { clearTimeout(this.timer); this.vhold = true; } };
+        v.onpause = () => { el.classList.remove('vplaying'); Audio.duck(false); };
+        v.onended = () => { Audio.duck(false); el.classList.remove('vplaying'); if (this.o.guest) { this.vhold = false; } else this.next(); };
+        if (this.o.guest) {
+          // guests watch the real video with its own controls; the film waits on this screen until they move on
+          v.currentTime = 0; v.muted = false; this.timer = null; this.left = 1e9;
+          const bar = $$('.bars i', this.film)[this.i]; if (bar) bar.className = '';
+          return;
+        }
+        v.muted = true; v.currentTime = 0; v.play().catch(() => { });
+      }
+    }
+
+    if (sc.k === 'date') this.cdT = setInterval(() => { const c = countdown(); $$('[data-cd]', el).forEach(b => { const v = String(c[b.dataset.cd]); if (b.textContent !== v) { b.textContent = v; b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); } }); }, 1000);
+    // preload next scene's media
+    const nx = $$('.scene', this.film)[(this.i + 1) % n]; if (nx) $$('img[data-src]', nx).slice(0, 3).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+    this.left = sc.dur / (S.speed || 1); this.t0 = Date.now();
+    this.timer = setTimeout(() => this.next(), this.left);
+  }
+  jump(k) {
+    if (this.waiting) { const go = this.waiting; this.waiting = null; this.started = true; if (this.o.guest) gStarted = true; if (this.o.music) Audio.play(S.music); this.op?.remove(); this.op = null; }
+    const ix = this.scenes ? this.scenes.findIndex(s => s.k === k) : -1; if (ix < 0) return false;
+    this.go(ix); return true;
+  }
+  next() { if (this.op) return; if (this.i === this.scenes.length - 1) { if (this.o.loop !== false) this.go(0); return; } this.go(this.i + 1); }
+  prev() { if (this.op) return; this.go(this.i - 1); }
+  pause() { if (this.paused || !this.film) return; this.paused = true; clearTimeout(this.timer); this.left -= Date.now() - this.t0; this.film.classList.add('paused'); this.film.getAnimations({ subtree: true }).forEach(a => a.pause()); this.fx && this.fx.stop(); $$('video', this.film).forEach(v => v.pause()); }
+  resume() { if (!this.paused || !this.film) return; this.paused = false; this.t0 = Date.now(); this.film.classList.remove('paused'); this.film.getAnimations({ subtree: true }).forEach(a => a.play()); this.fx && this.visible !== false && this.fx.start(); const onVid = this.o.guest && this.scenes[this.i]?.k === 'video'; if (!onVid) this.timer = setTimeout(() => this.next(), Math.max(200, this.left)); const v = $('.scene.on video', this.film); if (v && !onVid) v.play().catch(() => { }); }
+  down(e) { if (e.target.closest('[data-act],a,input,label,video,[data-noflip]')) return; this.dx = e.clientX; this.hT = setTimeout(() => { this.hold = true; this.pause(); }, 350); }
+  up(e) {
+    if (e.target.closest('[data-act],a,input,label,video,[data-noflip]')) return;
+    clearTimeout(this.hT);
+    if (this.hold) { this.hold = false; this.resume(); return; }
+    if (this.o.mini || !this.film) return;
+    const r = this.film.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    if (this.waiting) { const go = this.waiting; this.waiting = null; this.started = true; if (this.o.guest) gStarted = true; if (this.o.music) Audio.play(S.music); this.fx && this.fx.burst(fx, fy, 30, this.lk.w.tap); go(); return; }
+    if (this.op) return;
+    this.fx && this.fx.burst(fx, fy, 18, this.lk.w.tap);
+    if (this.paused) { this.resume(); const b = $('[data-act=pp]', this.film); if (b) b.innerHTML = ICON.pause; }
+    if (fx < .3) this.prev(); else this.next();
+  }
+  destroy() { this.dead = true; clearTimeout(this.timer); clearInterval(this.cdT); this.stopLy && this.stopLy(); this.depth && this.depth.stop(); this.fx && this.fx.destroy(); this.io && this.io.disconnect(); this.offAud && this.offAud(); this.stopWave && this.stopWave(); if (this.scenes && this.scenes[this.i]?.k === 'video') Audio.duck(false); this.host.removeEventListener('pointerdown', this.pd); this.host.removeEventListener('pointerup', this.pu); this.host.removeEventListener('pointerleave', this.pl); }
+}
+
+/* small looping preview for grids: world layers + names, CSS motion only */
+function frontHTML(w, p) {
+  if (!w.front) return '';
+  return ['top', 'bottom', 'left', 'right', 'tl', 'tr', 'bl', 'br'].map(k => { let f = w.front[k], m = ''; if (f === 'mirror') { f = k === 'right' ? w.front.left : w.front.tl; m = ' mir'; } return f ? `<div class="fr-${k}${m}">${f(p)}</div>` : ''; }).join('');
+}
+// the couple photo shown behind the cover and closing scenes
+async function heroPhoto(mini) {
+  if (mini || S.design.hero === false || S.expired) return null;
+  const id = [S.media.cover, S.media.bride, ...usePhotos()].find(x => x && (S.photos.includes(x) || isSample(x)));
+  const u = id && await mediaURL(id); return u ? { u, m: S.media.meta[id] || {} } : null;
+}
+function miniHTML(t) {
+  const lk = look(t, true), w = lk.w;
+  const front = frontHTML(w, lk.p);
+  return `<div class="notch"></div><div class="film${w.lux ? ' lux' : ''} plate-${lk.plate}" style="${tvars(lk, ['en'])}"><div class="lyr back"><div class="px">${w.back ? w.back(lk.p) : ''}</div></div><div class="lyr mid"><div class="px">${w.mid ? w.mid(lk.p) : art(t)}</div></div><div class="scenes"><section class="scene on" style="justify-content:flex-start;padding-top:26%"><div class="sc" style="padding:3cqw 4cqw;gap:.6cqh"><div class="s-mid ta-${lk.ta === 'hand' || lk.ta === 'kinetic' || lk.ta === 'word' ? 'rise' : lk.ta}" style="font-size:9cqw">${C.reveal('Meena', 'rise')}</div><div class="s-amp" style="font-size:5cqw">&amp;</div><div class="s-mid ta-rise" style="font-size:9cqw">${C.reveal('Karthik', 'rise', .5)}</div></div></section></div><div class="lyr front"><div class="px">${front}</div></div><div class="grade">${C.grade((w.grade || []).filter(g => g !== 'grain' && g !== 'flicker'))}</div></div>`;
+}
+const pauseObs = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused-all', !e.isIntersecting)), { rootMargin: '100px' });
+
+/* ---------------- toast & sparkles ---------------- */
+const toast = m => { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); };
+let lastSpark = 0;
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const now = Date.now(); if (now - lastSpark < 45) return; lastSpark = now;
+  const s = document.createElement('i'); s.className = 'spark';
+  s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${['#ff9f1c', '#ff4f8b', '#ffd166'][now % 3]};--x:${rnd(-24, 24)}px;--y:${rnd(10, 40)}px`;
+  document.body.appendChild(s); setTimeout(() => s.remove(), 800);
+});
+// page petals
+$('#bgfx').innerHTML = Array.from({ length: 16 }, (_, k) => { const c = ['#e3b7b5', '#d9bf8c', '#f2e2d0', '#c99a9a'][k % 4]; return `<i style="left:${rnd(0, 100)}%;--s:${rnd(9, 17)}px;--dx:${rnd(-90, 90)}px;--r:${rnd(120, 420)}deg;animation-duration:${rnd(18, 34)}s;animation-delay:${-rnd(0, 34)}s"><svg viewBox="-12 -12 24 24">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="4.3" ry="7" transform="rotate(${a}) translate(0 -5.6)" fill="${c}"/>`).join('')}<circle r="2.4" fill="#c9a24a"/></svg></i>`; }).join('');
+
+/* ---------------- HOME ---------------- */
+let heroFilm, heroIdx = 0;
+function renderHome() {
+  const showcase = ['gopuram', 'mysore', 'chibi', 'kerala', 'trailer', 'castle', 'garba', 'golden', 'nikah', 'polaroid', 'telugu', 'moon', 'marathi', 'plane'];
+  const hp = $('#heroPhone');
+  heroFilm?.destroy();
+  heroFilm = new Film(hp, { tpl: showcase[heroIdx % showcase.length], lang: 'en', loop: false, player: false, onOpen: () => { heroIdx++; renderHome(); } });
+  heroFilm.next = function () { if (this.i === this.scenes.length - 1) { heroIdx++; renderHome(); return; } this.go(this.i + 1); };
+  heroFilm.render();
+  $('#heroName').textContent = byId(showcase[heroIdx % showcase.length]).name;
+}
+$('#heroNext').addEventListener('click', () => { heroIdx++; renderHome(); });
+$('#marq').innerHTML = (T.map(t => t.name).join(' • ') + ' • ').repeat(2).split(' • ').filter(Boolean).map(x => `<span>${esc(x)} ♥</span>`).join('');
+
+/* ---------------- TEMPLATES ---------------- */
+let tFilter = 'all';
+function renderTemplates() {
+  const groups = ['all', ...Object.keys(GROUPS)];
+  $('#tchips').innerHTML = groups.map(g => `<button class="chip" type="button" data-g="${g}" aria-pressed="${g === tFilter}">${g === 'all' ? 'All 25' : GROUPS[g] + ' (' + T.filter(t => t.group === g).length + ')'}</button>`).join('');
+  const grid = $('#tgrid');
+  if (!grid.dataset.built) {
+    grid.innerHTML = T.map((t, i) => `<article class="tcard" data-g="${t.group}"><div class="phone" data-tpl="${t.id}" role="button" tabindex="0" aria-label="Preview ${esc(t.name)}">${miniHTML(t)}</div><div class="row"><h3>${esc(t.name)}</h3><span class="num">#${i + 1}</span></div><small>${esc(GROUPS[t.group])}</small><button class="btn sm ghost" type="button" data-use="${t.id}">Use this</button></article>`).join('');
+    $$('.phone', grid).forEach(p => pauseObs.observe(p));
+    grid.dataset.built = 1;
+  }
+  $$('.tcard', grid).forEach(c => c.hidden = !(tFilter === 'all' || c.dataset.g === tFilter));
+}
+$('#tchips').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; tFilter = b.dataset.g; renderTemplates(); });
+$('#tgrid').addEventListener('click', e => {
+  const u = e.target.closest('[data-use]'); if (u) { useTpl(u.dataset.use); return; }
+  const p = e.target.closest('[data-tpl]'); if (p) openPreview(p.dataset.tpl);
+});
+$('#tgrid').addEventListener('keydown', e => { const p = e.target.closest('[data-tpl]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPreview(p.dataset.tpl); } });
+function useTpl(id) { S.tpl = id; save(); location.hash = 'create'; step = 1; toast(byId(id).name + ' selected'); }
+let dlgFilm;
+function openPreview(id, final) {
+  $('#dlg').classList.toggle('final', !!final); $('#dlgUse').textContent = final ? 'This is your invitation: open the guest view' : 'Use this template';
+  const d = $('#dlg'); $('#dlgUse').dataset.use = id;
+  dlgFilm?.destroy(); dlgFilm = new Film($('#dlgPhone'), { tpl: id }); dlgFilm.render();
+  d.showModal ? d.showModal() : d.setAttribute('open', '');
+}
+$('#dlgUse').addEventListener('click', e => { const fin = $('#dlg').classList.contains('final'); $('#dlg').close(); if (fin) location.hash = 'invite'; else useTpl(e.target.dataset.use); });
+$('#dlgClose').addEventListener('click', () => { dlgFilm?.destroy(); $('#dlg').close(); });
+$('#dlg').addEventListener('close', () => dlgFilm?.destroy());
+
+/* ---------------- BUILDER (studio) ---------------- */
+const STEPS = ['Template', 'Couple', 'Functions', 'Photos and videos', 'Music', 'Scenes', 'Design studio', 'Share'];
+let step = 0, prevFilm, prevT, prevFirst = true;
+// guided editor: one option at a time, what it changes, its controls, live preview, save, back and next
+const STEP_INFO = [
+  ['Choose the look of the whole invitation: artwork, colours, fonts, opening animation and motion. Your details stay when you switch.', 'template'],
+  ['Names of the bride and groom, their families, the message for guests and an optional hashtag.', 'cover'],
+  ['Every function with its date, start time, venue, Google Maps location and an optional description. Add, edit or remove events here. Also the Muhurtham time.', 'schedule'],
+  ['Your 2 or 3 wedding photos (screen 2), the wedding video (its own screen with a player) and the Mahal photo (shown with the location). Samples show until you upload yours.', 'photo'],
+  ['A song from your phone (pick the 30 seconds that loop) or a built-in tune, the volume and the fade-in.', 'cover'],
+  ['The order of the screens guests see, which ones are shown, and each screen\'s length, transition and background.', null],
+  ['Colours, fonts, text size and position, the name animation, text panel, opening effect, motion, floating flowers and decorations, gift and contact details.', 'cover'],
+  ['Your invitation link and QR code to send on WhatsApp, after accepting the privacy policy.', 'end']
+];
+let doneSteps = new Set(JSON.parse(localStorage.getItem('invitereel.done') || '[]'));
+function renderSteps() {
+  $('#steps').innerHTML = STEPS.map((s, i) => `<button type="button" data-step="${i}" ${i === step ? 'aria-current="step"' : ''} class="${doneSteps.has(i) ? 'done' : ''}"><b>${doneSteps.has(i) && i !== step ? '✓' : i + 1}</b>${s}</button>`).join('');
+  $('#guide').innerHTML = `<div class="gtop"><span class="gcount">Step ${step + 1} of ${STEPS.length}</span><div class="gprog" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${step + 1}"><i style="width:${(step + 1) / STEPS.length * 100}%"></i></div></div><p class="gwhat"><b>What this changes:</b> ${esc(STEP_INFO[step][0])}</p>`;
+  $('#stepNav').innerHTML = `<button class="btn ghost" type="button" data-nav="-1" ${step === 0 ? 'disabled' : ''}>Back</button><button class="btn ghost" type="button" id="stepSave">Save</button><button class="btn" type="button" id="stepNext">${step === STEPS.length - 1 ? 'Save and see the full preview' : `Save and next: ${STEPS[step + 1]}`}</button>`;
+  if (STEP_INFO[step][1] && prevFilm && prevFilm.scenes) previewScene(STEP_INFO[step][1]);
+  $$('#create .pane').forEach((p, i) => p.classList.toggle('on', i === step));
+  $('#steps [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  if (step === 4) renderMusic(); if (step === 5) renderScenes(); if (step === 6) renderStudio();
+}
+$('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { step = +b.dataset.step; renderSteps(); } });
+const saveStep = async () => { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (SRV()) { try { await syncMedia(); await BE.saveInvitation(S, step === STEPS.length - 1 ? { publish: true } : {}); } catch (err) { toast('Saved on this device. Server: ' + err.message); return false; } } renderShare(); doneSteps.add(step); localStorage.setItem('invitereel.done', JSON.stringify([...doneSteps])); toast('Saved'); return true; };
+$('#stepNav').addEventListener('click', async e => {
+  if (e.target.closest('#stepSave')) { await saveStep(); renderSteps(); }
+  if (e.target.closest('#stepNext')) { if (step === STEPS.length - 1 && !S.privacyOk2) { toast('Please accept the privacy policy first'); $('#privOk2').focus(); return; } await saveStep(); if (step < STEPS.length - 1) { step++; renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else openPreview(S.tpl, true); }
+});
+$('#create').addEventListener('click', e => { const n = e.target.closest('[data-nav]'); if (n) { step = Math.max(0, Math.min(STEPS.length - 1, step + +n.dataset.nav)); renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+// live preview: re-renders quickly and stays on the scene being edited
+const refreshPreview = (opts = {}) => {
+  clearTimeout(prevT);
+  prevT = setTimeout(() => {
+    const keepK = prevFilm && prevFilm.scenes && prevFilm.scenes[prevFilm.i] ? prevFilm.scenes[prevFilm.i].k : null;
+    prevFilm?.destroy(); prevFilm = new Film($('#prevPhone'), { opening: prevFirst || opts.opening ? 'auto' : false, player: true });
+    prevFirst = false;
+    prevFilm.render().then(() => { if (opts.scene) previewScene(opts.scene); else if (keepK && !opts.opening && prevFilm.scenes) { const ix = prevFilm.scenes.findIndex(s => s.k === keepK); if (ix > 0) prevFilm.go(ix); } });
+    if ($('#dlg').open && dlgFilm && !dlgFilm.o.tpl) { dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), { opening: false }); dlgFilm.render(); }
+  }, opts.now ? 0 : 140);
+};
+function previewScene(k) { if (!prevFilm || !prevFilm.scenes) return; const ix = prevFilm.scenes.findIndex(s => s.k === k); if (ix >= 0) prevFilm.go(ix); else toast('This scene is hidden: it needs content (photos, video, parents or venues)'); }
+
+function renderBuilder(fromHistory) {
+  renderSteps();
+  const mg = $('#tplMinis');
+  if (!mg.dataset.built) { mg.innerHTML = T.map(t => `<button type="button" class="mini" data-tpl="${t.id}"><div class="phone">${miniHTML(t)}</div><span>${esc(t.name)}</span><small>${esc(C.W[t.id]?.mood || '')}</small></button>`).join(''); $$('.phone', mg).forEach(p => pauseObs.observe(p)); mg.dataset.built = 1; }
+  $$('.mini', mg).forEach(b => b.setAttribute('aria-pressed', b.dataset.tpl === S.tpl));
+  $$('[data-f]').forEach(el => { const v = S[el.dataset.f]; if (el.type === 'checkbox') el.checked = !!v; else if (fromHistory || document.activeElement !== el) el.value = v ?? ''; });
+  $('#langSel').innerHTML = langOpts(S.lang); $('#lang2Sel').innerHTML = '<option value="">None</option>' + langOpts(S.lang2);
+  renderFuncs(); renderMedia(); renderMusic(); renderShare(); renderScenes(); renderStudio(); renderVersions();
+  $('#delNote').innerHTML = `${ICON.info}<span>Photos, videos and your music clip are deleted automatically on <b>${esc(fmtDate(deleteDate()))}</b>, 3 days after the wedding day (${esc(fmtDate(weddingDate()))}, ${esc(S.tz || 'local')} time). Download your copies before then.</span>`;
+  updUndo();
+  refreshPreview(fromHistory ? {} : {});
+}
+$('#tplMinis').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (!b) return; S.tpl = b.dataset.tpl; save(); $$('#tplMinis .mini').forEach(x => x.setAttribute('aria-pressed', x === b)); renderStudio(); refreshPreview({ opening: true }); });
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-f]'); if (!el) return;
+  S[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; S.sample = false; save();
+  if (el.dataset.f === 'lang' || el.dataset.f === 'lang2') loadFont(L[el.value]?.font);
+  refreshPreview();
+});
+
+/* studio: design settings in S.design, per-template palette and fonts in S.design.by[tpl] */
+const byT = () => (S.design.by[S.tpl] = S.design.by[S.tpl] || {});
+const opts = (obj, sel, auto) => (auto ? `<option value="auto" ${sel === 'auto' || !sel ? 'selected' : ''}>${esc(auto)}</option>` : '') + Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(typeof v === 'string' ? v : v.name)}</option>`).join('');
+function renderStudio() {
+  const t = byId(S.tpl), lk = look(t), d = S.design, w = C.W[t.id] || {};
+  $('#stTpl').textContent = `${t.name}: ${w.mood || ''}`;
+  const pals = harmonies(t.p), cur = JSON.stringify(lk.p);
+  $('#palettes').innerHTML = pals.map((p, i) => `<button type="button" class="pal" data-pal="${i}" aria-pressed="${JSON.stringify(p) === cur}" aria-label="${PALNAMES[i]}"><span style="background:${p.bg}"></span><span style="background:${p.bg2}"></span><span style="background:${p.acc}"></span><span style="background:${p.acc2}"></span><span style="background:${p.ink}"></span><small>${PALNAMES[i]}</small></button>`).join('');
+  $('#pcAcc').value = lk.p.acc;
+  $('#fhSel').innerHTML = [...new Set([t.fh, ...FH_OPTS])].map(f => `<option ${f === lk.fh ? 'selected' : ''}>${f}</option>`).join('');
+  $('#fbSel').innerHTML = [...new Set([t.fb, ...FB_OPTS])].map(f => `<option ${f === lk.fb ? 'selected' : ''}>${f}</option>`).join('');
+  $('#opSel').innerHTML = `<option value="auto">Template default (${esc(C.OPEN[w.open]?.name || '')})</option>` + Object.entries(C.OPEN).map(([k, v]) => `<option value="${k}" ${d.opening === k ? 'selected' : ''}>${esc(v.name)}</option>`).join('') + `<option value="none" ${d.opening === 'none' ? 'selected' : ''}>No opening</option>`;
+  $('#trSel').innerHTML = opts(C.TR, d.tr || 'auto', 'Template mix (' + (w.tr || []).map(x => C.TR[x]?.name).join(', ') + ')');
+  $('#taSel').innerHTML = opts(C.TA, d.ta || 'auto', 'Template default (' + (C.TA[w.ta] || '') + ')');
+  $('#plSel').innerHTML = `<option value="auto">Template default (${w.plate || 'card'})</option>` + C.PLATES.map(p => `<option ${d.plate === p ? 'selected' : ''} value="${p}">${({ lux: 'Classic card', luxarch: 'Arched card', luxpaper: 'Fine paper', luxline: 'Gold lines', luxglass: 'Frosted glass' })[p] || p[0].toUpperCase() + p.slice(1)}</option>`).join('');
+  $$('[data-d]').forEach(el => { const k = el.dataset.d, v = d[k]; if (el.type === 'checkbox') el.checked = v !== false; else if (el.tagName === 'SELECT') { if (v != null) el.value = v; else if (!el.querySelector('[selected]')) el.value = el.options[0]?.value; } else if (document.activeElement !== el) el.value = v ?? el.defaultValue; });
+  $('#intVal').textContent = Math.round((d.intensity ?? 1) * 100) + '%'; $('#tsVal').textContent = Math.round((d.ts ?? 1) * 100) + '%';
+}
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-d]'); if (!el) return;
+  S.design[el.dataset.d] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; save();
+  $('#intVal').textContent = Math.round((S.design.intensity ?? 1) * 100) + '%'; $('#tsVal').textContent = Math.round((S.design.ts ?? 1) * 100) + '%';
+  refreshPreview({ opening: el.dataset.d === 'opening' });
+});
+$('#palettes').addEventListener('click', e => { const b = e.target.closest('[data-pal]'); if (!b) return; const p = harmonies(byId(S.tpl).p)[+b.dataset.pal]; if (+b.dataset.pal === 0) delete byT().p; else byT().p = p; save(); renderStudio(); refreshPreview(); });
+$('#pcApply').addEventListener('click', () => { byT().p = fromColour($('#pcAcc').value, $('#pcDark').checked); save(); renderStudio(); refreshPreview(); toast('Palette made from your colour, with text contrast checked'); });
+$('#fhSel').addEventListener('change', e => { loadFont(e.target.value); byT().fh = e.target.value; save(); refreshPreview(); });
+$('#fbSel').addEventListener('change', e => { loadFont(e.target.value); byT().fb = e.target.value; save(); refreshPreview(); });
+$('#stReset').addEventListener('click', () => { delete S.design.by[S.tpl]; S.design = { by: S.design.by }; save(); renderStudio(); refreshPreview(); toast('Back to the template’s own design'); });
+$('#replayOp').addEventListener('click', () => refreshPreview({ opening: true, now: true }));
+$('#undoBtn').addEventListener('click', () => Hist.undo());
+$('#redoBtn').addEventListener('click', () => Hist.redo());
+$('#replayBtn').addEventListener('click', () => refreshPreview({ opening: true, now: true }));
+document.addEventListener('keydown', e => { if (!$('#create').classList.contains('on') || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return; if (e.target.closest('input[type=text],input:not([type]),textarea')) return; e.preventDefault(); e.shiftKey ? Hist.redo() : Hist.undo(); });
+document.addEventListener('keydown', e => { if (!$('#create').classList.contains('on') || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'y') return; e.preventDefault(); Hist.redo(); });
+
+/* saved design versions (kept on this device) */
+const VKEY = 'invitereel.designs';
+const getV = () => { try { return JSON.parse(localStorage.getItem(VKEY)) || []; } catch (e) { return []; } };
+const setV = v => { try { localStorage.setItem(VKEY, JSON.stringify(v)); } catch (e) { toast('Could not save on this device'); } };
+function renderVersions() {
+  const v = getV();
+  $('#versions').innerHTML = v.length ? v.map((x, i) => `<div class="ver"><span><b>${esc(x.name)}</b><small>${esc(byId(x.data.tpl).name)} · ${new Date(x.at).toLocaleString()}</small></span><button class="btn sm" type="button" data-vapply="${i}">Apply</button><button class="iconbtn" type="button" data-vdel="${i}" aria-label="Delete ${esc(x.name)}">${ICON.x}</button></div>`).join('') : '<small class="mute">No saved versions yet.</small>';
+}
+$('#saveVer').addEventListener('click', () => { const name = $('#verName').value.trim() || `${byId(S.tpl).name} ${getV().length + 1}`; const v = getV(); v.unshift({ name, at: Date.now(), data: JSON.parse(JSON.stringify({ tpl: S.tpl, design: S.design, scenes: S.scenes, media: { ...S.media, meta: undefined }, particles: S.particles, speed: S.speed, motion: S.motion })) }); setV(v.slice(0, 30)); $('#verName').value = ''; renderVersions(); toast('Version saved'); });
+$('#versions').addEventListener('click', e => {
+  const a = e.target.closest('[data-vapply]'), d = e.target.closest('[data-vdel]');
+  if (a) { const x = getV()[+a.dataset.vapply]; if (!x) return; const meta2 = S.media.meta; Object.assign(S, x.data); S.media = Object.assign({}, x.data.media, { meta: meta2, bride: S.media.bride, groom: S.media.groom }); migrate(); save(); renderBuilder(); toast('Applied ' + x.name); }
+  if (d) { const v = getV(); v.splice(+d.dataset.vdel, 1); setV(v); renderVersions(); }
+});
+
+/* scene builder */
+function renderScenes() {
+  const box = $('#sceneList'); if (box.contains(document.activeElement) && document.activeElement.type !== 'checkbox') return;
+  box.innerHTML = S.scenes.map((s, i) => `<div class="srow ${s.on === false ? 'off' : ''}" data-si="${i}">
+    <button type="button" class="grip" aria-label="Drag to reorder ${esc(SCN[s.k])}">${ICON.grip}</button>
+    <label class="sw"><input type="checkbox" data-sk="on" ${s.on !== false ? 'checked' : ''}><span><b>${i + 1}. ${esc(SCN[s.k])}</b><small>${esc(sceneNote(s))}</small></span></label>
+    <div class="sbtns"><button type="button" class="iconbtn" data-smove="-1" aria-label="Move up">${ICON.left.replace('<svg', '<svg style="transform:rotate(90deg)"')}</button><button type="button" class="iconbtn" data-smove="1" aria-label="Move down">${ICON.right.replace('<svg', '<svg style="transform:rotate(90deg)"')}</button><button type="button" class="btn sm ghost" data-sprev>Preview</button><button type="button" class="btn sm ghost" data-sedit aria-expanded="false">Edit</button></div>
+    <div class="sopts" hidden>
+      <label>Duration <small><span data-sdv>${s.dur ? s.dur + ' s' : 'Auto'}</span></small><input type="range" min="0" max="30" step=".5" value="${s.dur || 0}" data-sk="dur"></label>
+      <label>Transition into this scene<select data-sk="tr">${opts(C.TR, s.tr || 'auto', 'Template default')}</select></label>
+      <label>Background<select data-sk="bg">${opts(SBG, s.bg || 'auto')}</select></label>
+      <label>Text position<select data-sk="pos">${opts({ auto: 'Studio setting', top: 'Top', center: 'Centre', bottom: 'Bottom' }, s.pos || 'auto')}</select></label>
+      <label class="chk"><input type="checkbox" data-sk="deco" ${s.deco !== false ? 'checked' : ''}> Decorations in this scene</label>
+    </div></div>`).join('');
+}
+const sceneNote = s => ({ photo: S.photos.length ? `${S.photos.length} photos` : 'Shows once you add photos', video: S.videos.length ? 'Your video, music pauses while it plays' : 'Shows once you add a video', family: S.brideParents || S.groomParents ? 'Parents’ names' : 'Add parents’ names to show it', schedule: `${S.functions.length} functions on a timeline`, venue: 'Animated map, taps open Google Maps', rsvp: 'Guests tick the functions they will attend' }[s.k] || '');
+$('#sceneList').addEventListener('input', e => {
+  const r = e.target.closest('[data-si]'), k = e.target.dataset.sk; if (!r || !k) return; const s = S.scenes[+r.dataset.si];
+  if (k === 'on' || k === 'deco') s[k] = e.target.checked; else if (k === 'dur') { s.dur = +e.target.value || 0; $('[data-sdv]', r).textContent = s.dur ? s.dur + ' s' : 'Auto'; } else s[k] = e.target.value;
+  if (k === 'on') r.classList.toggle('off', !e.target.checked);
+  save(); refreshPreview({ scene: s.k });
+});
+$('#sceneList').addEventListener('click', e => {
+  const r = e.target.closest('[data-si]'); if (!r) return; const i = +r.dataset.si;
+  const mv = e.target.closest('[data-smove]'); if (mv) { const j = i + +mv.dataset.smove; if (j < 0 || j >= S.scenes.length) return; [S.scenes[i], S.scenes[j]] = [S.scenes[j], S.scenes[i]]; save(); renderScenes(); refreshPreview({ scene: S.scenes[j].k }); return; }
+  if (e.target.closest('[data-sprev]')) { previewScene(S.scenes[i].k); if (innerWidth <= 900) $('.side').classList.add('big'); return; }
+  const ed = e.target.closest('[data-sedit]'); if (ed) { const o = $('.sopts', r); o.hidden = !o.hidden; ed.setAttribute('aria-expanded', !o.hidden); }
+});
+sortable($('#sceneList'), '.srow', '.grip', order => { S.scenes = order.map(i => S.scenes[i]); save(); renderScenes(); refreshPreview(); });
+$('#scReset').addEventListener('click', () => { S.scenes = DEF_SCENES.map(k => ({ k, on: true })); save(); renderScenes(); refreshPreview(); });
+
+// pointer-based drag to reorder (works with touch); calls done(newOrderOfOldIndexes)
+function sortable(box, item, handle, done) {
+  let drag = null;
+  box.addEventListener('pointerdown', e => {
+    const h = e.target.closest(handle); if (!h) return; const it = h.closest(item); if (!it) return;
+    e.preventDefault(); drag = { it, y0: e.clientY, x0: e.clientX }; it.classList.add('dragging'); box.setPointerCapture(e.pointerId);
+  });
+  box.addEventListener('pointermove', e => {
+    if (!drag) return; const items = $$(item, box).filter(x => x !== drag.it);
+    drag.it.style.transform = `translate(${e.clientX - drag.x0}px,${e.clientY - drag.y0}px)`;
+    const over = items.find(x => { const r = x.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; });
+    if (over) { const r = over.getBoundingClientRect(), before = (box.classList.contains('thumbs') ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2); const old = drag.it.getBoundingClientRect(); box.insertBefore(drag.it, before ? over : over.nextSibling); const nw = drag.it.getBoundingClientRect(); drag.x0 += nw.left - old.left; drag.y0 += nw.top - old.top; drag.it.style.transform = `translate(${e.clientX - drag.x0}px,${e.clientY - drag.y0}px)`; }
+  });
+  const end = () => { if (!drag) return; drag.it.classList.remove('dragging'); drag.it.style.transform = ''; drag = null; done($$(item, box).map(x => +(x.dataset.si ?? x.dataset.pi))); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+}
+
+// picture-in-picture live preview on phones
+$('#pipSize').addEventListener('click', () => { const s = $('.side'); s.classList.toggle('big'); $('#pipSize').textContent = s.classList.contains('big') ? 'Smaller' : 'Bigger'; });
+
+// functions editor
+const PRESET = ['Engagement', 'Haldi', 'Mehendi', 'Sangeet', 'Muhurtham', 'Wedding ceremony', 'Nikah', 'Reception', 'Church ceremony', 'Baraat', 'Nichayathartham'];
+function renderFuncs() {
+  const box = $('#funcs');
+  if (box.contains(document.activeElement)) return;
+  box.innerHTML = S.functions.map((f, i) => `<div class="fcard" data-fi="${i}"><button class="iconbtn x" type="button" data-del="${i}" aria-label="Remove ${esc(f.name)}">${ICON.x}</button>
+    <div class="two"><label>Function name<input list="fpre" data-ff="name" value="${esc(f.name)}"></label><label>Venue name<input data-ff="venue" value="${esc(f.venue)}"></label></div>
+    <div class="two"><label>Date<input type="date" data-ff="date" value="${esc(f.date)}" required></label><label>Start time<input type="time" data-ff="time" value="${esc(f.time)}"></label></div>
+    <label>Address <small>guests tap it to open Google Maps</small><input data-ff="address" value="${esc(f.address)}"></label>
+    <label>Google Maps link <small>optional: paste the venue's share link for an exact pin</small><input type="url" data-ff="map" value="${esc(f.map)}" placeholder="https://maps.app.goo.gl/..."></label>
+    <label>Description <small>optional, shown in the function list</small><textarea data-ff="desc" maxlength="200" rows="2">${esc(f.desc || '')}</textarea></label>
+    <div class="two"><label>Dress code<input data-ff="dress" value="${esc(f.dress)}"></label><a class="btn sm ghost" style="align-self:end" target="_blank" rel="noopener" href="${mapsLink(f)}">${ICON.pin.replace('<svg', '<svg width="18" height="18"')} Test map</a></div></div>`).join('') + `<datalist id="fpre">${PRESET.map(p => `<option value="${p}">`).join('')}</datalist>`;
+}
+$('#funcs').addEventListener('input', e => { const c = e.target.closest('[data-fi]'), k = e.target.dataset.ff; if (!c || !k) return; S.functions[+c.dataset.fi][k] = e.target.value; save(); refreshPreview(); });
+$('#funcs').addEventListener('change', () => { renderFuncs(); renderBuilderNote(); });
+$('#funcs').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; S.functions.splice(+d.dataset.del, 1); save(); renderFuncs(); refreshPreview(); });
+$('#addFunc').addEventListener('click', () => { S.functions.push({ id: 'f' + Date.now(), name: PRESET[S.functions.length % PRESET.length], date: lastDate(), time: '18:00', venue: '', address: '', map: '', dress: '', desc: '' }); save(); renderFuncs(); refreshPreview(); });
+const renderBuilderNote = () => { $('#delNote').querySelector('b') && ($('#delNote b').textContent = fmtDate(deleteDate())); };
+
+// photos & videos
+async function resizeImage(file) {
+  try {
+    const bmp = await createImageBitmap(file); const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/webp', .82));
+  } catch (e) { return file; }
+}
+// first frame of a video as a light poster image, so the film shows something before the clip loads
+async function videoPoster(file) {
+  try {
+    const u = URL.createObjectURL(file), v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; setTimeout(rej, 8000); });
+    v.currentTime = Math.min(1, (v.duration || 2) / 3); await new Promise(r => { v.onseeked = r; setTimeout(r, 2500); });
+    const sc = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    return await new Promise(r => c.toBlob(b => r(b), 'image/webp', .75));
+  } catch (e) { return null; }
+}
+async function addFiles(files, kind, replaceId) {
+  let added = 0;
+  for (const f of files) {
+    if (kind === 'photo') {
+      if (!f.type.startsWith('image/')) continue; if (!replaceId && S.photos.length >= 3) { toast('Up to 3 photos: replace one instead'); break; }
+      const b = await resizeImage(f); const id = 'p' + Date.now() + Math.random().toString(36).slice(2, 6); await DB.put(id, b);
+      if (replaceId) { const ix = S.photos.indexOf(replaceId); S.photos[ix] = id; S.media.meta[id] = { ...meta(replaceId), x: 50, y: 50 }; delete S.media.meta[replaceId]; ['bride', 'groom'].forEach(k => { if (S.media[k] === replaceId) S.media[k] = id; }); if (editId === replaceId) editId = id; }
+      else { S.photos.push(id); meta(id); }
+      added++;
+    } else if (kind === 'mahal') {
+      if (!f.type.startsWith('image/')) continue; const b = await resizeImage(f); const id = 'm' + Date.now(); await DB.put(id, b); S.mahal = id; meta(id); added++; break;
+    } else {
+      if (!f.type.startsWith('video/')) continue; if (!replaceId && S.videos.length >= 1) replaceId = S.videos[0]; if (f.size > 60e6) { toast('Video is too big: keep it under 60 MB'); continue; }
+      const id = 'v' + Date.now(); await DB.put(id, f); const pst = await videoPoster(f); if (pst) await DB.put(id + '-poster', pst);
+      if (replaceId) S.videos[S.videos.indexOf(replaceId)] = id; else S.videos.push(id); added++;
+    }
+    if (replaceId) break;
+  }
+  S.expired = false; save(); if (SRV()) syncMediaSoon(); renderMedia(); refreshPreview({ scene: kind === 'photo' ? 'photo' : kind === 'mahal' ? 'venue' : 'video' }); if (added) toast(replaceId ? 'Replaced' : added + ' added');
+}
+let editId = null, slotTarget = null;
+const slotCard = (u, o) => `<div class="slot ${o.sample ? 'is-sample' : ''} ${o.cls || ''}" ${o.attrs || ''}>${u ? (o.video ? `<video src="${u}" ${o.poster ? `poster="${o.poster}"` : ''} muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="${esc(o.alt)}" style="object-position:${o.x ?? 50}% ${o.y ?? 50}%" draggable="false">`) : `<div class="slot-empty">${ICON.up}<span>${esc(o.alt)}</span></div>`}${o.sample ? '<span class="smp">Sample</span>' : ''}${o.n ? `<span class="tn">${o.n}</span>` : ''}<div class="slot-acts">${o.acts}</div></div>`;
+async function renderMedia() {
+  const own = S.photos.length > 0, ids = own ? S.photos : SAMPLE.photos;
+  const cards = [];
+  for (let i = 0; i < 3; i++) {
+    const id = ids[i], u = id ? await mediaURL(id) : null, m = id ? (S.media.meta[id] || {}) : {};
+    if (id && !isSample(id)) cards.push(slotCard(u, { alt: `Photo ${i + 1}`, n: i + 1, x: m.x, y: m.y, cls: editId === id ? 'sel' : '', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo" data-rep="${id}">Replace</button><button type="button" class="btn sm ghost" data-pedit="${id}">Edit</button>${i ? `<button type="button" class="iconbtn" data-pmove="-1" aria-label="Move earlier">${ICON.left}</button>` : ''}<button type="button" class="iconbtn" data-rm="${id}" aria-label="Remove photo ${i + 1}">${ICON.x}</button>` }));
+    else if (id) cards.push(slotCard(u, { alt: `Sample photo ${i + 1}`, n: i + 1, sample: true, attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload your photo</button>` }));
+    else cards.push(slotCard(null, { alt: 'Add another photo', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload</button>` }));
+  }
+  $('#photoSlots').innerHTML = cards.join('');
+  const vid = S.videos[0] || SAMPLE.video, vu = await mediaURL(vid), vp = await mediaURL(vid + '-poster');
+  $('#videoSlot').innerHTML = slotCard(vu, { video: true, poster: vp, alt: 'Wedding video', sample: isSample(vid), cls: 'wide', acts: isSample(vid) ? `<button type="button" class="btn sm" data-slot="video">Upload your video</button>` : `<button type="button" class="btn sm" data-slot="video" data-rep="${vid}">Replace</button><button type="button" class="iconbtn" data-rm="${vid}" aria-label="Remove video">${ICON.x}</button>` });
+  const mid = S.mahal || SAMPLE.mahal, mu = await mediaURL(mid), m2 = S.media.meta[mid] || {};
+  $('#mahalSlot').innerHTML = slotCard(mu, { alt: 'Mahal photograph', sample: isSample(mid), cls: 'wide', x: m2.x, y: m2.y, acts: isSample(mid) ? `<button type="button" class="btn sm" data-slot="mahal">Upload the Mahal photo</button>` : `<button type="button" class="btn sm" data-slot="mahal">Replace</button><button type="button" class="btn sm ghost" data-pedit="${mid}">Edit</button><button type="button" class="iconbtn" data-rm="${mid}" aria-label="Remove Mahal photo">${ICON.x}</button>` });
+  $('#mediaCount').textContent = `${S.photos.length} of 3 photos, ${S.videos.length} of 1 video and ${S.mahal ? 1 : 0} of 1 Mahal photo uploaded. Until you upload your own, guests see the samples, marked "Sample".`;
+  $('#privOk').checked = !!S.privacyOk;
+  const t = byId(S.tpl), lk = look(t);
+  $('#lySel').innerHTML = opts(C.LAYOUTS, S.media.layout, `Template default (${C.LAYOUTS[lk.photo]})`);
+  $('#frSel').innerHTML = Object.entries(C.FRAMES).map(([k, v]) => `<option value="${k}" ${k === (S.media.frame || 'auto') ? 'selected' : ''}>${esc(k === 'auto' ? `Template default (${C.FRAMES[lk.frame] || lk.frame})` : v)}</option>`).join('');
+  $('#arSel').innerHTML = opts(C.ASPECT, S.media.aspect || 'auto');
+  $('#mtSel').innerHTML = opts(C.MTR, S.media.tr || 'auto');
+  $('#vpSel').value = S.media.video || 'auto'; $('#perIn').value = S.media.per || 2.6; $('#perVal').textContent = (S.media.per || 2.6) + ' s'; $('#vcapIn').value = S.media.vcap || '';
+  renderEditor();
+}
+async function renderEditor() {
+  const box = $('#pEdit');
+  if (!editId || !(S.photos.includes(editId) || S.mahal === editId)) { box.hidden = true; editId = null; return; }
+  const m = meta(editId), u = await mediaURL(editId); box.hidden = false;
+  box.innerHTML = `<div class="focus" id="focusBox" title="Tap where the important part of the photo is"><img src="${u}" alt="Photo being edited" draggable="false"><i style="left:${m.x}%;top:${m.y}%"></i></div>
+    <div class="ped"><b>${S.mahal === editId ? 'Mahal photograph' : 'Photo ' + (S.photos.indexOf(editId) + 1)}</b><small class="mute">Tap the photo to choose what stays in view. Photos are never stretched: they are cropped around this point, or shown whole.</small>
+      <label>Caption<input id="capIn" value="${esc(m.cap || '')}" maxlength="80" placeholder="e.g. Our first trip together"></label>
+      <div class="seg">${[['cover', 'Fill the frame'], ['contain', 'Show whole photo']].map(([k, l]) => `<button type="button" data-fit="${k}" aria-pressed="${(m.fit || 'cover') === k}">${l}</button>`).join('')}</div>
+      <div class="seg">${[['bride', 'Bride portrait'], ['groom', 'Groom portrait']].map(([k, l]) => `<button type="button" data-role="${k}" aria-pressed="${S.media[k] === editId}">${l}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm ghost" style="display:inline-flex">Replace photo<input type="file" accept="image/*" id="repIn" hidden></label><button type="button" class="btn sm" id="pDone">Done</button></div></div>`;
+}
+const SLOT_IN = { photo: '#slotPhotoIn', video: '#slotVideoIn', mahal: '#slotMahalIn' };
+Object.entries(SLOT_IN).forEach(([k, sel]) => $(sel).addEventListener('change', e => { const f = e.target.files[0]; if (f) addFiles([f], k, slotTarget || undefined); e.target.value = ''; slotTarget = null; }));
+$('#privOk').addEventListener('change', e => { S.privacyOk = e.target.checked; save(); });
+$('#mediaPane').addEventListener('click', e => {
+  const sl = e.target.closest('[data-slot]');
+  if (sl) { if (!S.privacyOk) { toast('Please read and accept the privacy policy first'); const ag = $('#mediaPane .agree'); ag.classList.add('shake'); setTimeout(() => ag.classList.remove('shake'), 700); $('#privOk').focus(); return; } slotTarget = sl.dataset.rep || null; $(SLOT_IN[sl.dataset.slot]).click(); return; }
+  const r = e.target.closest('[data-rm]');
+  if (r) { const id = r.dataset.rm; if (S.mahal === id) delete S.mahal; S.photos = S.photos.filter(x => x !== id); S.videos = S.videos.filter(x => x !== id); ['bride', 'groom'].forEach(k => { if (S.media[k] === id) delete S.media[k]; }); if (editId === id) editId = null; save(); renderMedia(); refreshPreview(); if (SRV()) syncMediaSoon(); toast(SRV() ? 'Removed' : 'Removed. Undo brings it back.'); return; }
+  const mv = e.target.closest('[data-pmove]'); if (mv) { const i = +mv.closest('[data-pi]').dataset.pi, j = i + +mv.dataset.pmove; if (j < 0 || j >= S.photos.length) return; [S.photos[i], S.photos[j]] = [S.photos[j], S.photos[i]]; save(); renderMedia(); refreshPreview({ scene: 'photo' }); return; }
+  const ed = e.target.closest('[data-pedit]'); if (ed) { editId = ed.dataset.pedit; renderMedia(); $('#pEdit').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  const fit = e.target.closest('[data-fit]'); if (fit && editId) { meta(editId).fit = fit.dataset.fit; save(); renderEditor(); refreshPreview({ scene: 'photo' }); return; }
+  const role = e.target.closest('[data-role]'); if (role && editId) { const k = role.dataset.role; S.media[k] = S.media[k] === editId ? undefined : editId; save(); renderMedia(); refreshPreview({ scene: 'couple' }); return; }
+  if (e.target.closest('#pDone')) { editId = null; renderMedia(); return; }
+  const fb = e.target.closest('#focusBox'); if (fb && editId) { const rc = fb.getBoundingClientRect(), m = meta(editId); m.x = Math.round(Math.max(0, Math.min(100, (e.clientX - rc.left) / rc.width * 100))); m.y = Math.round(Math.max(0, Math.min(100, (e.clientY - rc.top) / rc.height * 100))); $('i', fb).style.left = m.x + '%'; $('i', fb).style.top = m.y + '%'; save(); const th = $(`#photoSlots [data-pi="${S.photos.indexOf(editId)}"] img`); if (th) th.style.objectPosition = `${m.x}% ${m.y}%`; refreshPreview({ scene: 'photo' }); }
+});
+$('#mediaPane').addEventListener('input', e => {
+  if (e.target.id === 'capIn' && editId) { meta(editId).cap = e.target.value; save(); refreshPreview({ scene: 'photo' }); }
+  const m = { lySel: 'layout', frSel: 'frame', arSel: 'aspect', mtSel: 'tr', vpSel: 'video' }[e.target.id]; if (m) { S.media[m] = e.target.value; save(); refreshPreview({ scene: m === 'video' ? 'video' : 'photo' }); }
+  if (e.target.id === 'perIn') { S.media.per = +e.target.value; $('#perVal').textContent = S.media.per + ' s'; save(); refreshPreview({ scene: 'photo' }); }
+  if (e.target.id === 'vcapIn') { S.media.vcap = e.target.value; save(); refreshPreview({ scene: 'video' }); }
+});
+$('#mediaPane').addEventListener('change', e => { if (e.target.id === 'repIn' && e.target.files[0] && editId) addFiles([e.target.files[0]], S.mahal === editId ? 'mahal' : 'photo', editId); });
+
+// music
+let waveBuf = null, waveId = null;
+function renderMusic() {
+  $('#tracks').innerHTML = Object.entries(Audio.tones).map(([id, t]) => `<button type="button" class="track" data-tone="${id}" aria-pressed="${S.music.kind === 'tone' && S.music.id === id}"><span class="eq"><i></i><i></i><i></i></span><span style="flex:1;text-align:start"><b>${t.name}</b><br><small class="mute">Built in, free to use</small></span></button>`).join('') + `<button type="button" class="track" data-tone="none" aria-pressed="${S.music.kind === 'none'}"><span style="flex:1;text-align:start"><b>No music</b></span></button>`;
+  const has = S.music.kind === 'file';
+  $('#trim').hidden = !has;
+  $('#musicName').textContent = has ? S.music.name : 'No song uploaded yet';
+  $('#volIn').value = S.music.vol ?? .9; $('#fadeIn').value = S.music.fadeIn ?? 2; $('#fadeVal').textContent = (S.music.fadeIn ?? 2) + ' s';
+  if (has && waveId !== S.music.id) waveBuf = null;
+  if (has && !waveBuf) DB.get(waveId = S.music.id).then(b => b && Audio.decode(b).then(buf => { waveBuf = buf; drawWave(); }).catch(() => toast('Could not read that audio file')));
+  else if (has) drawWave();
+}
+$('#tracks').addEventListener('click', e => { const b = e.target.closest('[data-tone]'); if (!b) return; const id = b.dataset.tone; const keep = { vol: S.music.vol ?? .9, fadeIn: S.music.fadeIn ?? 2 }; S.music = id === 'none' ? { kind: 'none', start: 0, ...keep } : { kind: 'tone', id, start: 0, name: Audio.tones[id].name, ...keep }; save(); renderMusic(); refreshPreview(); if (id !== 'none') Audio.play(S.music); else Audio.stop(); });
+$('#musicFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (!f.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name)) { toast('Pick an audio file'); return; }
+  try {
+    const buf = await Audio.decode(f.slice(0)); waveBuf = buf;
+    const id = 'm' + Date.now(); await DB.put(id, f);
+    S.music = { kind: 'file', id, name: f.name, start: Math.max(0, Math.min(buf.duration - 30, buf.duration * .3)), dur: buf.duration, vol: S.music.vol ?? .9, fadeIn: S.music.fadeIn ?? 2 }; waveId = id; save(); renderMusic(); refreshPreview(); toast('Drag the pink box to pick your 30 seconds');
+  } catch (err) { toast('Could not read that audio file'); }
+  e.target.value = '';
+});
+function drawWave() {
+  const cv = $('#wave'), box = $('#waveBox'); if (!waveBuf || !cv) return;
+  const w = box.clientWidth, h = box.clientHeight, dpr = devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0, 0, w, h);
+  const data = waveBuf.getChannelData(0), step = Math.floor(data.length / w), col = getComputedStyle(document.body).getPropertyValue('--mute') || '#999';
+  c.fillStyle = col.trim() || '#999';
+  for (let x = 0; x < w; x++) { let mx = 0; for (let k = 0; k < step; k += 16) mx = Math.max(mx, Math.abs(data[x * step + k] || 0)); const bh = Math.max(2, mx * h * .9); c.fillRect(x, (h - bh) / 2, 1, bh); }
+  const dur = waveBuf.duration, sel = $('#waveSel');
+  sel.style.left = (S.music.start / dur * 100) + '%'; sel.style.width = (Math.min(30, dur) / dur * 100) + '%';
+  $('#trimLabel').textContent = `Loop: ${fmtSec(S.music.start)} to ${fmtSec(Math.min(dur, S.music.start + 30))} of ${fmtSec(dur)}`;
+}
+const fmtSec = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+{
+  const sel = $('#waveSel'), box = $('#waveBox'); let drag = null;
+  const move = x => { if (!waveBuf) return; const r = box.getBoundingClientRect(), dur = waveBuf.duration; let st = ((x - r.left) / r.width) * dur - drag; st = Math.max(0, Math.min(dur - Math.min(30, dur), st)); S.music.start = st; drawWave(); };
+  box.addEventListener('pointerdown', e => { if (!waveBuf) return; const r = box.getBoundingClientRect(), dur = waveBuf.duration, at = ((e.clientX - r.left) / r.width) * dur; drag = e.target === sel ? at - S.music.start : 15; box.setPointerCapture(e.pointerId); move(e.clientX); });
+  box.addEventListener('pointermove', e => drag !== null && move(e.clientX));
+  box.addEventListener('pointerup', () => { if (drag === null) return; drag = null; save(); Audio.play(S.music); });
+  $('#waveBox').addEventListener('keydown', e => { if (!waveBuf) return; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); S.music.start = Math.max(0, Math.min(waveBuf.duration - 30, S.music.start + d)); drawWave(); save(); });
+  $('#loopPlay').addEventListener('click', () => Audio.play(S.music));
+  $('#loopStop').addEventListener('click', () => Audio.stop());
+  const head = $('#waveHead'); setInterval(() => { const p = Audio.pos(); if (p !== null && waveBuf && S.music.kind === 'file') { head.hidden = false; head.style.left = (p / waveBuf.duration * 100) + '%'; } else head.hidden = true; }, 100);
+  addEventListener('resize', () => waveBuf && drawWave());
+  $('#volIn').addEventListener('input', e => { S.music.vol = +e.target.value; Audio.setVol(S.music.vol); save(); });
+  $('#fadeIn').addEventListener('input', e => { S.music.fadeIn = +e.target.value; $('#fadeVal').textContent = S.music.fadeIn + ' s'; save(); });
+}
+
+// language selects
+const langOpts = sel => Object.entries(L).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v.n}</option>`).join('');
+$('#langSel').innerHTML = langOpts(S.lang); $('#lang2Sel').innerHTML = '<option value="">None</option>' + langOpts(S.lang2);
+
+// share
+function renderShare() {
+  const base = SRV() && BE.slug && BE.published ? BE.guestLink() : '';
+  $('#shareLink').value = base || (SRV() ? 'Your guest link appears after you finish this step (Save and see the full preview).' : 'Preview mode: sharing needs the server (see README, "Go live"). Saved on this device only.');
+  $('#copyShare').disabled = !base; $('#copyShare').dataset.copy = base;
+  $('#privOk2').checked = !!S.privacyOk2;
+  const q = $('#qr'); q.innerHTML = ''; q.hidden = !window.QRCode;
+  if (!base) q.hidden = true; else if (window.QRCode) { try { new QRCode(q, { text: base, width: 160, height: 160, colorDark: '#2a0a17', colorLight: '#ffffff' }); } catch (e) { } }
+}
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'); if (!c) return;
+  try { await navigator.clipboard.writeText(c.dataset.copy); toast('Link copied'); } catch (err) { toast(c.dataset.copy); }
+});
+$('#privOk2').addEventListener('change', e => { S.privacyOk2 = e.target.checked; save(); });
+
+/* ---------------- GUEST INVITATION ---------------- */
+let gFilm, gLang, gStarted = false;
+async function renderGuest() {
+  gLang = gLang || S.lang;
+  const tr = k => (L[gLang] || L.en)[k] || L.en[k];
+  const t = byId(S.tpl);
+  document.documentElement.style.setProperty('--gfont', langFont(gLang));
+  $('#gLang').innerHTML = [S.lang, S.lang2].filter((v, i, a) => v && a.indexOf(v) === i).map(l => `<button type="button" data-gl="${l}" aria-pressed="${l === gLang}">${L[l].n}</button>`).join('');
+  gFilm?.destroy();
+  gFilm = new Film($('#gPhone'), { guest: true, music: true, lang: gLang, loop: false, opening: gStarted ? false : 'tap', onOpen: () => $('#gFuncs').scrollIntoView({ behavior: 'smooth' }), onRsvp: () => { renderRsvp(tr); $('#gRsvp').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rName')?.focus({ preventScroll: true }), 700); } });
+  if (gStarted) gFilm.started = true;
+  await gFilm.render();
+  const g = $('#guestBody'); g.dir = L[gLang]?.rtl ? 'rtl' : 'ltr'; g.style.fontFamily = langFont(gLang) + '"DM Sans",sans-serif';
+  g.style.setProperty('--brand', t.p.acc === '#fff3e0' ? t.p.bg : t.p.acc);
+  $('#gFuncs').innerHTML = `<h2>${ICON.cal}${esc(tr('funcs'))}</h2>` + S.functions.map((f, i) => `<article class="ev" style="--evc:${i % 2 ? t.p.acc2 : t.p.acc}"><h3>${esc(f.name)}</h3><div class="when">${esc(fmtDate(f.date, gLang))} · ${esc(fmtTime(f.time, gLang))}</div>${f.desc ? `<p class="desc">${esc(f.desc)}</p>` : ''}
+    <a class="venue" href="${mapsLink(f)}" target="_blank" rel="noopener">${ICON.pin}<span><b>${esc(f.venue || f.address)}</b><small>${esc(f.address)}</small><small>${esc(tr('dir'))}</small></span></a>
+    ${f.dress ? `<div><b>${esc(tr('dress'))}:</b> ${esc(f.dress)}</div>` : ''}
+    <div class="acts"><a class="btn sm" href="${mapsLink(f)}" target="_blank" rel="noopener">${esc(tr('dir'))}</a><a class="btn sm ghost" href="${calLink(f)}" target="_blank" rel="noopener">${esc(tr('cal'))}</a></div></article>`).join('');
+  renderRsvp(tr);
+  renderGBar(tr);
+  const ph = (await Promise.all(S.photos.map(mediaURL))).filter(Boolean), vs = (await Promise.all(S.videos.map(mediaURL))).filter(Boolean);
+  $('#gGal').hidden = !ph.length && !vs.length && !S.expired;
+  $('#gGal').innerHTML = `<h2>${esc(tr('gal'))}</h2>` + (S.expired && !ph.length ? `<div class="expired">${esc(tr('expired'))}</div>` : `<div class="gal">${ph.map(u => `<img src="${u}" alt="" data-lb="img">`).join('')}${vs.map(u => `<video src="${u}" muted playsinline data-lb="video"></video>`).join('')}</div>`);
+  const rvo = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rvo.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+  $$('#guestBody .gsec').forEach(sec => { sec.classList.add('rv'); sec.classList.remove('in'); rvo.observe(sec); });
+  $('#gWishTitle').textContent = tr('wishes'); $('#wishIn').placeholder = tr('wish'); $('#wishBtn').textContent = tr('post');
+  renderWall();
+  $('#gGift').hidden = !S.upi && !S.contact;
+  $('#gGift').innerHTML = `<h2>${esc(tr('gift'))}</h2><div class="gift"><div class="qr" id="gQr"></div><div>${S.upi ? `<p><b>UPI:</b> ${esc(S.upi)}</p><button class="btn sm ghost" type="button" data-copy="${esc(S.upi)}">Copy UPI ID</button>` : ''}${S.contact ? `<p style="margin-top:12px"><b>${esc(tr('contact'))}:</b> <a href="tel:${esc(S.contact.replace(/\s/g, ''))}">${esc(S.contact)}</a></p>` : ''}</div></div>`;
+  if (!window.QRCode) $('#gQr').hidden = true; else if (S.upi) try { new QRCode($('#gQr'), { text: `upi://pay?pa=${S.upi}&pn=${encodeURIComponent(S.bride + ' ' + S.groom)}`, width: 150, height: 150 }); } catch (e) { }
+}
+// fixed bottom bar for guests: invitation, photos, video, and the Mahal straight in Google Maps
+function renderGBar(tr) {
+  const mf = mainFn() || {}, has = k => gFilm && gFilm.scenes && gFilm.scenes.some(s => s.k === k);
+  const B = [['cover', tr('home') || 'Invitation', '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.8" fill="none"/>'], ['photo', tr('gal'), '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="9" cy="10" r="2" fill="currentColor"/><path d="M4 18l6-6 4 4 3-3 4 4" stroke="currentColor" stroke-width="1.8" fill="none"/>'], ['video', tr('video') || 'Video', '<rect x="3" y="6" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M16 10l5-3v10l-5-3" stroke="currentColor" stroke-width="1.8" fill="none"/>']];
+  $('#gBar').innerHTML = B.filter(([k]) => k === 'cover' || has(k)).map(([k, l, ic]) => `<button type="button" data-gb="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${esc(l)}</span></button>`).join('') + (mf.venue || mf.address ? `<a href="${mapsLink(mf)}" target="_blank" rel="noopener" class="gb-map"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.pin.replace(/<\/?svg[^>]*>/g, '')}</svg><span>${esc(tr('mahal') || 'Mahal location')}</span></a>` : '');
+}
+$('#gBar').addEventListener('click', e => { const b = e.target.closest('[data-gb]'); if (!b || !gFilm) return; $('#gPhone').scrollIntoView({ behavior: 'smooth', block: innerWidth <= 560 ? 'start' : 'center' }); gFilm.jump(b.dataset.gb); $$('#gBar [data-gb]').forEach(x => x.toggleAttribute('aria-current', x === b)); });
+$('#gLang').addEventListener('click', e => { const b = e.target.closest('[data-gl]'); if (!b) return; gLang = b.dataset.gl; renderGuest(); });
+let myReply = null;
+const newReply = () => ({ name: '', status: '', fns: [], extra: 0, food: 'veg', msg: '' });
+// guest reply: 1 attendance checklist, 2 name (required), 3 confirm. Saved for the couple's dashboard only.
+function renderRsvp(tr) {
+  const r = myReply || newReply();
+  const box = $('#gRsvp');
+  if (r.sent) { box.innerHTML = `<h2>${esc(tr('attend'))}</h2><div class="rsvp done"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="var(--brand)"/><path class="ckmark" d="M24 41l11 11 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></svg><b>${esc(tr('thanks'))}, ${esc(r.name)}</b><small class="mute">${esc(r.status === 'yes' ? `${tr('coming') || 'Coming'}: ${S.functions.filter(f => r.fns.includes(f.id)).map(f => f.name).join(', ')}${r.extra ? ` (+${r.extra})` : ''}` : (tr('notc') || 'Not coming'))}</small><button class="btn ghost sm" type="button" id="rsvpEdit">${esc(tr('change'))}</button></div>`; $('#rsvpEdit').onclick = () => { myReply.sent = false; renderRsvp(tr); }; return; }
+  box.innerHTML = `<h2>${esc(tr('attend'))}</h2><form class="rsvp" id="rsvpForm" novalidate>
+    <ol class="rsteps"><li>${esc(tr('pick'))}</li><li>${esc(tr('name'))}</li><li>${esc(tr('confirm'))}</li></ol>
+    <div class="seg rstat" role="radiogroup" aria-label="${esc(tr('attend'))}">${[['yes', tr('yes') || 'Yes, I will attend'], ['no', tr('notc')]].map(([k, l]) => `<button type="button" role="radio" data-st="${k}" aria-checked="${r.status === k}" aria-pressed="${r.status === k}">${esc(l)}</button>`).join('')}</div>
+    <fieldset class="rfns" ${r.status === 'no' ? 'disabled hidden' : ''}><legend class="mute">${esc(tr('pick'))}</legend>
+    ${S.functions.map(f => `<label class="ck ${r.fns.includes(f.id) ? 'on' : ''}"><input type="checkbox" data-fid="${f.id}" ${r.fns.includes(f.id) ? 'checked' : ''}><span class="lab">${esc(f.name)}<small>${esc(fmtDate(f.date, gLang))} · ${esc(fmtTime(f.time, gLang))}</small></span></label>`).join('')}
+    <label class="extra">${esc(tr('extra') || 'People coming with you')}<span class="step"><button type="button" data-x="-1" aria-label="Fewer">−</button><b id="rExtra">${r.extra}</b><button type="button" data-x="1" aria-label="More">+</button></span></label></fieldset>
+    <label>${esc(tr('name'))} <small class="req">*</small><input id="rName" required maxlength="80" value="${esc(r.name)}" autocomplete="name" aria-required="true"><small class="err" id="rErr" hidden>${esc(tr('nameReq') || 'Please enter your name so the couple knows who replied.')}</small></label>
+    <div class="rfood" ${r.status === 'no' ? 'hidden' : ''}><b>${esc(tr('food'))}</b><div class="seg" style="margin-top:6px">${['veg', 'nonveg'].map(k => `<button type="button" data-food="${k}" aria-pressed="${r.food === k}">${esc(tr(k))}</button>`).join('')}</div></div>
+    <label>${esc(tr('msg'))}<textarea id="rMsg" maxlength="500">${esc(r.msg)}</textarea></label>
+    <small class="mute">Your name and reply are shared only with the couple. <a href="#privacy" target="_blank">Privacy policy</a></small>
+    <button class="btn" type="submit">${esc(tr('send'))}</button></form>`;
+  myReply = r;
+  const f = $('#rsvpForm');
+  const sync = () => { $('.rfns', f).hidden = $('.rfns', f).disabled = r.status === 'no'; $('.rfood', f).hidden = r.status === 'no'; $$('[data-st]', f).forEach(b => { b.setAttribute('aria-pressed', b.dataset.st === r.status); b.setAttribute('aria-checked', b.dataset.st === r.status); }); };
+  f.addEventListener('click', e => {
+    const st = e.target.closest('[data-st]'), x = e.target.closest('[data-x]'), fd = e.target.closest('[data-food]');
+    if (st) { r.status = st.dataset.st; if (r.status === 'yes' && !r.fns.length) r.fns = S.functions.map(fn => fn.id); if (r.status === 'yes') $$('[data-fid]', f).forEach(c => { c.checked = r.fns.includes(c.dataset.fid); c.closest('.ck').classList.toggle('on', c.checked); }); sync(); return; }
+    if (x) { r.extra = Math.max(0, Math.min(20, r.extra + +x.dataset.x)); $('#rExtra').textContent = r.extra; return; }
+    if (fd) { r.food = fd.dataset.food; $$('[data-food]', f).forEach(b => b.setAttribute('aria-pressed', b === fd)); }
+  });
+  f.addEventListener('change', e => { const c = e.target.closest('[data-fid]'); if (!c) return; const set = new Set(r.fns); c.checked ? set.add(c.dataset.fid) : set.delete(c.dataset.fid); r.fns = [...set]; c.closest('.ck').classList.toggle('on', c.checked); if (r.fns.length && !r.status) { r.status = 'yes'; sync(); } });
+  f.addEventListener('input', e => { if (e.target.id === 'rName') $('#rErr').hidden = true; });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    r.name = $('#rName').value.trim().slice(0, 80);
+    if (!r.name) { $('#rErr').hidden = false; $('#rName').focus(); return; }
+    if (!r.status) r.status = r.fns.length ? 'yes' : '';
+    if (!r.status) { toast(tr('pick')); $('.rstat', f).classList.add('shake'); setTimeout(() => $('.rstat', f)?.classList.remove('shake'), 700); return; }
+    if (r.status === 'yes' && !r.fns.length) { toast(tr('pick')); return; }
+    r.msg = $('#rMsg').value.trim().slice(0, 500); r.at = Date.now();
+    const rec = { name: r.name, at: r.at, status: r.status, fns: r.status === 'yes' ? [...r.fns] : [], extra: r.status === 'yes' ? r.extra : 0, food: r.food, msg: r.msg };
+    try {
+      if (window.BE && BE.guestSlug) await BE.submitRsvp(BE.guestSlug, rec);
+      else { const ix = S.rsvps.findIndex(x => x.name.toLowerCase() === rec.name.toLowerCase()); if (ix >= 0) S.rsvps[ix] = rec; else S.rsvps.push(rec); save(); }
+    } catch (err) { toast(err.message || 'Could not send. Please try again.'); return; }
+    r.sent = true; renderRsvp(tr); const bx = $('#gRsvp').getBoundingClientRect(); confetti(bx.left + bx.width / 2, bx.top + 60);
+  });
+}
+function confetti(x, y) {
+  for (let i = 0; i < 30; i++) { const s = document.createElement('i'); s.className = 'spark'; s.style.cssText = `left:${x}px;top:${y}px;width:9px;height:12px;border-radius:2px;background:${['#ff4f8b', '#ffb627', '#3a86ff', '#06d6a0'][i % 4]};--x:${rnd(-160, 160)}px;--y:${rnd(-140, 120)}px;animation-duration:1.2s`; document.body.appendChild(s); setTimeout(() => s.remove(), 1300); }
+}
+function renderWall() {
+  $('#wall').innerHTML = S.wishes.slice(-10).map((w, i) => `<div class="w" style="left:${(i * 37) % 55 + 4}%;animation-delay:${-i * 3.2}s"><b>${esc(w.name)}</b>${esc(w.text)}</div>`).join('');
+}
+$('#wishForm').addEventListener('submit', async e => { e.preventDefault(); const v = $('#wishIn').value.trim(); if (!v) return; const w = { name: (myReply && myReply.name) || 'Guest', text: v.slice(0, 140) }; if (GUESTLINK) { try { await BE.postWish(BE.guestSlug, w.name, w.text); } catch (err) { toast(err.message); return; } } S.wishes.push(w); save(); $('#wishIn').value = ''; renderWall(); toast('♥'); });
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-lb]'); if (!m) return;
+  const d = $('#lb'); $('#lbBody').innerHTML = m.dataset.lb === 'video' ? `<video src="${m.src}" controls autoplay playsinline></video>` : `<img src="${m.src}" alt="">`; d.showModal();
+});
+$('#lb').addEventListener('click', e => { if (e.target.id === 'lb' || e.target.closest('[data-close]')) { $('#lbBody').innerHTML = ''; $('#lb').close(); } });
+
+/* ---------------- DASHBOARD (couple's replies: private to the owner) ---------------- */
+let dq = '', dst = 'all', dfn = 'all';
+const people = r => r.status === 'yes' ? 1 + (r.extra || 0) : 0;
+async function dashRsvps() { return window.BE && BE.ready && BE.user && BE.invId ? await BE.listRsvps(BE.invId) : S.rsvps; }
+let srvWishes = null;
+const hideSim = () => { const b = document.getElementById('simBox'); if (b) b.hidden = SRV(); };
+async function renderDash() {
+  hideSim(); let all; try { all = await dashRsvps(); srvWishes = SRV() && BE.invId ? await BE.listWishes(BE.invId) : null; } catch (err) { toast('Could not load replies: ' + err.message); all = []; }
+  const yes = all.filter(r => r.status === 'yes'), no = all.filter(r => r.status === 'no');
+  const heads = yes.reduce((a, r) => a + people(r), 0), declined = no.length;
+  const dd = deleteDate(), daysLeft = Math.round((new Date(dd) - new Date(todayIn(S.tz))) / 864e5);
+  $('#kpis').innerHTML = [[all.length, 'replies'], [yes.length, 'confirmed replies'], [heads, 'confirmed attendees'], [declined, 'declined'], [Math.max(0, daysLeft), 'days until media is deleted']].map(([n, l]) => `<div class="kpi"><b>${n}</b>${l}</div>`).join('');
+  const per = S.functions.map(f => ({ f, n: yes.filter(r => (r.fns || []).includes(f.id)).reduce((a, r) => a + people(r), 0), g: yes.filter(r => (r.fns || []).includes(f.id)).length }));
+  const mx = Math.max(1, ...per.map(x => x.n));
+  $('#dBars').innerHTML = per.map(({ f, n, g }) => `<div class="barrow"><span><b>${esc(f.name)}</b><br><small class="mute">${esc(fmtDate(f.date))} · ${g} replies</small></span><div class="tr"><i style="width:${n / mx * 100}%"></i></div><b>${n}</b></div>`).join('');
+  const q = dq.toLowerCase();
+  const rows = [...all].filter(r => (dst === 'all' || r.status === dst) && (dfn === 'all' || (r.fns || []).includes(dfn)) && (!q || r.name.toLowerCase().includes(q) || (r.msg || '').toLowerCase().includes(q))).sort((a, b) => b.at - a.at);
+  $('#dFilters').innerHTML = `<input type="search" id="dq" placeholder="Search guest names or messages" value="${esc(dq)}" aria-label="Search replies"><select id="dst" aria-label="Filter by status"><option value="all">All replies</option><option value="yes" ${dst === 'yes' ? 'selected' : ''}>Attending</option><option value="no" ${dst === 'no' ? 'selected' : ''}>Declined</option></select><select id="dfn" aria-label="Filter by function"><option value="all">All functions</option>${S.functions.map(f => `<option value="${f.id}" ${dfn === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select><small class="mute">${rows.length} of ${all.length}</small>`;
+  $('#dTable').innerHTML = `<table><thead><tr><th>Guest</th><th>Status</th><th>Functions</th><th>With them</th><th>Food</th><th>Replied</th><th>Message</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td><span class="pill ${r.status}">${r.status === 'yes' ? 'Attending' : 'Declined'}</span></td><td>${esc(S.functions.filter(f => (r.fns || []).includes(f.id)).map(f => f.name).join(', ') || '–')}</td><td>${r.status === 'yes' ? '+' + (r.extra || 0) : '–'}</td><td>${esc(r.food === 'nonveg' ? 'Non-veg' : 'Veg')}</td><td><small>${new Date(r.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></td><td>${esc(r.msg || '')}</td></tr>`).join('') || `<tr><td colspan="7" class="mute">No replies match.</td></tr>`}</tbody></table>`;
+  $('#dWishes').innerHTML = (srvWishes || S.wishes).map((w, i) => `<tr><td><b>${esc(w.name)}</b></td><td>${esc(w.text)}</td><td><button class="btn sm ghost" type="button" data-wdel="${i}">Hide</button></td></tr>`).join('');
+  $('#dDel').innerHTML = `${ICON.info}<span>Photos, the video, the Mahal photo and the music clip will be deleted on <b>${esc(fmtDate(dd))}</b>, 3 days after the wedding on ${esc(fmtDate(weddingDate()))} (${esc(S.tz)} time). Replies and blessings stay so you can thank your guests.</span>`;
+  dashRows = rows;
+}
+let dashRows = [];
+$('#dFilters').addEventListener('input', e => { if (e.target.id === 'dq') { dq = e.target.value; clearTimeout(window.__dqT); window.__dqT = setTimeout(() => { renderDash().then(() => { const i = $('#dq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 200); } });
+$('#dFilters').addEventListener('change', e => { if (e.target.id === 'dst') dst = e.target.value; if (e.target.id === 'dfn') dfn = e.target.value; renderDash(); });
+$('#dWishes').addEventListener('click', async e => { const b = e.target.closest('[data-wdel]'); if (!b) return; if (srvWishes) { try { await BE.hideWish(srvWishes[+b.dataset.wdel].id); } catch (err) { toast(err.message); } } else { S.wishes.splice(+b.dataset.wdel, 1); save(); } renderDash(); });
+$('#csv').addEventListener('click', async () => {
+  const all = await dashRsvps(); const rows = [['Guest', 'Status', ...S.functions.map(f => f.name), 'People with them', 'Food', 'Replied at', 'Message'], ...all.map(r => [r.name, r.status === 'yes' ? 'Attending' : 'Declined', ...S.functions.map(f => (r.fns || []).includes(f.id) ? people(r) : 0), r.extra || 0, r.food, new Date(r.at).toISOString(), r.msg])];
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  try { await navigator.clipboard.writeText(csv); toast('Guest list copied: paste into Excel or Sheets'); } catch (e) { toast('Copy blocked here'); }
+});
+$('#dlAll').addEventListener('click', async () => {
+  let n = 0; for (const id of [...S.photos, ...S.videos]) { const u = await mediaURL(id); if (!u) continue; const a = document.createElement('a'); a.href = u; a.download = id + (id[0] === 'p' ? '.webp' : '.mp4'); document.body.appendChild(a); a.click(); a.remove(); n++; }
+  toast(n ? `Downloading ${n} files` : 'No photos or videos yet');
+});
+$('#resetAll').addEventListener('click', async () => { for (const id of [...S.photos, ...S.videos, S.music.id]) if (id) await DB.del(id); S = sample(); migrate(); waveBuf = null; urlCache.clear(); prevFirst = true; save(); toast('Reset to the sample invitation'); route(); });
+$('#simulate').addEventListener('click', async () => { if (!confirmBox.checked) { toast('Tick the box first'); return; } const keep = S.functions.map(f => f.date); S.functions.forEach(f => f.date = addDays(today(), -5)); await enforceDelete(); S.functions.forEach((f, i) => f.date = keep[i]); save(); toast('Media deleted as if the wedding was 5 days ago'); renderDash(); });
+const confirmBox = $('#simConfirm');
+
+/* ---------------- router ---------------- */
+/* ---------------- SERVER: sync, sign-in gate, account, admin and review pages ---------------- */
+// upload what is new, remove what is gone; the music is uploaded only as the chosen 30-second clip
+let syncT, syncing = null;
+async function syncMedia() {
+  if (!SRV()) return;
+  if (syncing) await syncing;
+  syncing = (async () => {
+    if (!BE.invId) await BE.saveInvitation(S);
+    if (!BE.remote.size) await BE.loadMediaMap();
+    const want = [...S.photos.map(id => ['photo', id]), ...S.videos.map(id => ['video', id]), ...(S.mahal ? [['mahal', S.mahal]] : [])];
+    if (S.music.kind === 'file' && S.music.id) S.music.clip = `music-${S.music.id}-${Math.round((S.music.start || 0) * 10)}`; else delete S.music.clip;
+    const keep = new Set([...want.map(w => w[1]), S.music.clip].filter(Boolean));
+    for (const cid of [...BE.remote.keys()]) if (!keep.has(cid)) await BE.removeMedia(cid);
+    let n = 0;
+    for (const [kind, id] of want) if (!BE.remote.has(id)) { const b = await DB.get(id); if (b) { await BE.upload(S, b, kind, id, kind !== 'photo'); n++; } }
+    if (S.music.clip && !BE.remote.has(S.music.clip)) { const b = await DB.get(S.music.id); if (b) { await BE.upload(S, await BE.clipWav(b, S.music.start || 0), 'music', S.music.clip, true); n++; } }
+    return n;
+  })();
+  try { return await syncing; } finally { syncing = null; }
+}
+function syncMediaSoon() { clearTimeout(syncT); syncT = setTimeout(async () => { try { const n = await syncMedia(); if (n) toast(n === 1 ? 'Uploaded' : n + ' files uploaded'); renderMedia(); } catch (err) { toast('Saved on this device. Upload failed: ' + err.message); } }, 400); }
+
+const GICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+function showGate(v) {
+  const sec = $('#' + v); if (!sec) return;
+  sec.querySelector('.gate-wrap')?.remove(); sec.classList.add('gated');
+  sec.insertAdjacentHTML('afterbegin', `<div class="gate-wrap band"><div class="gate"><h2>Sign in to continue</h2><p class="mute">Your invitations, photos, videos and guest replies are kept in your own account. Only you can see and change them.</p>${BE.authError ? `<p class="err">${esc(BE.authError)}</p>` : ''}<button type="button" class="btn gbtn" data-signin="#${v}">${GICON}<span>Continue with Google</span></button><small class="mute">By continuing you agree to the <a href="#privacy">privacy policy</a>.</small></div></div>`);
+}
+function renderAcct() {
+  const a = $('#acct'); if (!a) return;
+  if (!window.BE || !BE.ready) { a.innerHTML = '<span class="mode-pill" title="Saved on this device only. Sign-in and sharing turn on when the server is connected.">Preview mode</span>'; return; }
+  a.innerHTML = BE.user ? `${BE.user.avatar ? `<img src="${esc(BE.user.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="who" title="${esc(BE.user.email)}">${esc((BE.user.name || '').split(' ')[0])}</span><button type="button" class="btn sm ghost" id="signOut">Sign out</button>` : `<button type="button" class="btn sm" data-signin="#create">Sign in</button>`;
+  $('#navAdmin').hidden = BE.role !== 'admin'; $('#navReview').hidden = !['admin', 'reviewer'].includes(BE.role);
+}
+document.addEventListener('click', async e => {
+  const si = e.target.closest('[data-signin]'); if (si && window.BE && BE.ready) { BE.signIn(si.dataset.signin); return; }
+  if (e.target.closest('#signOut')) { await BE.signOut(); toast('Signed out'); location.hash = 'home'; location.reload(); }
+});
+
+async function renderAdmin() {
+  const box = $('#adminBody');
+  if (!window.BE || !BE.ready) { box.innerHTML = '<p class="mode-note">The admin page needs the server. In Preview mode there are no accounts.</p>'; return; }
+  if (!BE.user) { showGate('admin'); return; }
+  box.innerHTML = '<p class="mute">Loading…</p>';
+  try {
+    const [users, st] = await Promise.all([BE.adminUsers(), BE.deletionStatus()]);
+    const c = st.counts || {};
+    const when = t => t ? new Date(t).toLocaleString() : '—';
+    box.innerHTML = `<section><h2>Users and roles</h2><p class="mute">Content Review Admins can read invitation text only: no photos, videos, guest replies, editing or user management. The database enforces this.</p>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Invitations</th><th>Joined</th><th>Role</th></tr></thead><tbody>${users.map(u => `<tr><td>${esc(u.name || '')}</td><td>${esc(u.email || '')}</td><td>${u.invitations}</td><td>${esc(new Date(u.created_at).toLocaleDateString())}</td><td><select data-role="${u.id}" aria-label="Role for ${esc(u.email || '')}" ${u.id === BE.user.id ? 'disabled' : ''}>${[['user', 'Couple (user)'], ['reviewer', 'Content Review Admin'], ['admin', 'Main admin']].map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></section>
+      <section><h2>Media deletion</h2><p class="mute">Photos, videos, Mahal photos and music clips are deleted at 00:00 on the third day after each wedding, in the wedding's time zone. The job runs every hour. Text and replies are kept.</p>
+      <div class="kpis">${[[c.active || 0, 'files active'], [st.due_now || 0, 'due now'], [c.deleted || 0, 'deleted'], [c.failed || 0, 'failed']].map(([n, l]) => `<div class="kpi"><b>${n}</b>${l}</div>`).join('')}</div>
+      <p>Next deletion due: <b>${esc(when(st.next_due))}</b></p>
+      <div class="row"><button type="button" class="btn" id="runDel">Run deletion now</button><button type="button" class="btn ghost" id="retryDel" ${(c.failed || 0) ? '' : 'disabled'}>Retry failed deletions</button></div>
+      ${(st.failed || []).length ? `<h3>Failed</h3><div class="tablewrap"><table><thead><tr><th>Kind</th><th>Was due</th><th>Attempts</th><th>Error</th></tr></thead><tbody>${st.failed.map(f => `<tr><td>${esc(f.kind)}</td><td>${esc(when(f.delete_at))}</td><td>${f.attempts}</td><td>${esc(f.error || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <h3>Recent runs</h3><div class="tablewrap"><table><thead><tr><th>Started</th><th>By</th><th>Found</th><th>Deleted</th><th>Failed</th><th>Note</th></tr></thead><tbody>${(st.runs || []).map(r => `<tr><td>${esc(when(r.started_at))}</td><td>${esc(r.trigger)}</td><td>${r.found}</td><td>${r.deleted}</td><td>${r.failed}</td><td>${esc(r.note || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No runs yet</td></tr>'}</tbody></table></div></section>`;
+  } catch (err) { box.innerHTML = `<p class="mode-note">${esc(/not allowed/i.test(err.message) ? 'This page is for the main admin only.' : err.message)}</p>`; }
+}
+$('#adminBody').addEventListener('change', async e => { const s2 = e.target.closest('[data-role]'); if (!s2) return; try { await BE.setRole(s2.dataset.role, s2.value); toast('Role updated'); } catch (err) { toast(err.message); renderAdmin(); } });
+$('#adminBody').addEventListener('click', async e => {
+  if (e.target.closest('#runDel')) { try { const r = await BE.runDeletion(); toast(`Deletion run: ${r.deleted} deleted, ${r.failed} failed`); } catch (err) { toast(err.message); } renderAdmin(); }
+  if (e.target.closest('#retryDel')) { try { const n = await BE.retryFailed(); toast(`${n} files queued again`); } catch (err) { toast(err.message); } renderAdmin(); }
+});
+
+let rvQ = '';
+async function renderReview() {
+  const box = $('#reviewBody');
+  if (!window.BE || !BE.ready) { box.innerHTML = '<p class="mode-note">The review page needs the server.</p>'; return; }
+  if (!BE.user) { showGate('review'); return; }
+  try {
+    const rows = await BE.review(rvQ);
+    const ev = e => `<li><b>${esc(e.name || '')}</b> · ${esc(fmtDate(e.date))} ${esc(e.time || '')} · ${esc(e.venue || '')}${e.address ? ` (${esc(e.address)})` : ''}${e.dress ? ` · Dress: ${esc(e.dress)}` : ''}${e.description ? `<br><span class="mute">${esc(e.description)}</span>` : ''}</li>`;
+    box.innerHTML = `<input type="search" id="rvQ" placeholder="Search names, venues or words" value="${esc(rvQ)}" aria-label="Search invitation text"><p class="mute">${rows.length} invitations. Text only: photos, videos, guest replies and contact details of the account owner are not available here.</p>` + rows.map(r => `<article class="rv-card"><h3>${esc(r.bride || '')} &amp; ${esc(r.groom || '')} <small class="mute">${r.published ? 'Published' : 'Draft'} · updated ${esc(new Date(r.updated_at).toLocaleDateString())}</small></h3><dl>
+      <dt>Bride's family</dt><dd>${esc(r.bride_family || '—')}</dd><dt>Groom's family</dt><dd>${esc(r.groom_family || '—')}</dd>
+      <dt>Wedding date</dt><dd>${esc(fmtDate(r.wedding_date))}</dd><dt>Muhurtham</dt><dd>${esc(r.muhurtham || '—')}</dd>
+      <dt>Message</dt><dd>${esc(r.message || '—')}</dd><dt>Hashtag</dt><dd>${esc(r.hashtag || '—')}</dd>
+      <dt>Contact shown to guests</dt><dd>${esc(r.contact || '—')}</dd><dt>Gift UPI</dt><dd>${esc(r.gift_upi || '—')}</dd>
+      <dt>Video caption</dt><dd>${esc(r.video_caption || '—')}</dd><dt>Photo captions</dt><dd>${(r.photo_captions || []).map(esc).join(' · ') || '—'}</dd>
+      <dt>Events</dt><dd><ul>${(r.events || []).map(ev).join('')}</ul></dd></dl></article>`).join('');
+  } catch (err) { box.innerHTML = `<p class="mode-note">${esc(/not allowed/i.test(err.message) ? 'This page is for Content Review Admins only.' : err.message)}</p>`; }
+}
+let rvT; $('#reviewBody').addEventListener('input', e => { if (e.target.id !== 'rvQ') return; rvQ = e.target.value; clearTimeout(rvT); rvT = setTimeout(async () => { await renderReview(); const i = $('#rvQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); });
+
+// guest link (#i/<code>): load the published invitation from the server, never from this device
+async function loadGuestLink() {
+  const inv = await BE.loadGuest(BE.guestSlug).catch(() => null);
+  if (!inv) { $('#guestBody').innerHTML = '<div class="gate"><h2>Invitation not found</h2><p class="mute">Please check the link with the couple.</p></div>'; return false; }
+  const d = inv.data || {};
+  if (d.music && d.music.kind === 'file') d.music = d.music.clip && REMOTE.has(d.music.clip) ? { ...d.music, id: d.music.clip, start: 0 } : { kind: 'none', start: 0 };
+  S = Object.assign(sample(), d, { rsvps: [], wishes: (inv.wishes || []).reverse(), sample: false, expired: !!inv.media_expired });
+  ['photos', 'videos'].forEach(k => { S[k] = (S[k] || []).filter(id => REMOTE.has(id)); });
+  if (S.mahal && !REMOTE.has(S.mahal)) delete S.mahal;
+  migrate();
+  return true;
+}
+
+const VIEWS = ['home', 'templates', 'create', 'invite', 'dashboard', 'privacy', 'admin', 'review'];
+function route() {
+  const v = GUESTLINK ? 'invite' : VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const gated = window.BE && BE.ready && !BE.user && ['create', 'dashboard', 'admin', 'review'].includes(v);
+  $$('.view').forEach(el => el.classList.toggle('on', el.id === v));
+  $$('nav.top .links a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v) || a.removeAttribute('aria-current'));
+  $$('nav.top .links a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.body.classList.toggle('guest-mode', v === 'invite');
+  [heroFilm, prevFilm, gFilm].forEach(f => f?.destroy());
+  if (v !== 'invite' && v !== 'create') Audio.stop();
+  if (v === 'home') renderHome();
+  if (v === 'templates') renderTemplates();
+  $$('.view.gated').forEach(x => { x.classList.remove('gated'); x.querySelector('.gate-wrap')?.remove(); });
+  if (gated) { showGate(v); } else if (v === 'create') renderBuilder();
+  if (v === 'invite') { gLang = null; gStarted = false; renderGuest(); }
+  if (!gated && v === 'dashboard') renderDash();
+  if (v === 'admin') renderAdmin();
+  if (v === 'review') renderReview();
+  renderAcct();
+  document.body.classList.toggle('has-gbar', v === 'invite');
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+$('#fab').addEventListener('click', () => openPreview(S.tpl));
+$('#guestPreviewBtn').addEventListener('click', () => { location.hash = 'invite'; });
+(async () => {
+  document.body.classList.toggle('guest-link', GUESTLINK);
+  if (GUESTLINK) { if (await loadGuestLink()) route(); return; }
+  if (window.BE && BE.ready) {
+    await BE.init();
+    if (BE.user) {
+      try {
+        if (!BE.invId) { const mine = await BE.myInvitations(); if (mine.length) BE.invId = mine[0].id; }
+        if (BE.invId) { const d = await BE.loadInvitation(BE.invId); S = Object.assign(sample(), d, { rsvps: [], wishes: [], sample: false }); migrate(); localStorage.setItem(KEY, JSON.stringify(S)); }
+      } catch (err) { toast('Could not load your invitation: ' + err.message); }
+    }
+  }
+  await enforceDelete(); await gcMedia(); Hist.init(); route();
+})();
+}
