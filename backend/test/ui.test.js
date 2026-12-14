@@ -20,10 +20,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
   const errs = [];
-  async function ctxFor(user, mobile) {
+  async function ctxFor(user, mobile, pending) {
     const ctx = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 860 } });
     await ctx.route('**/js/config.js', r => r.fulfill({ contentType: 'application/javascript', body: CONFIG }));
     await ctx.route('**/auth/v1/authorize**', r => r.fulfill({ contentType: 'text/html', body: '<h1>Google sign-in page (stub)</h1>' }));
+    if (pending) await ctx.addInitScript(() => { if (!sessionStorage.getItem('pd')) { sessionStorage.setItem('pd', 1); localStorage.setItem('invitereel.pendingDetails', JSON.stringify({ name: 'Carol Couple', phone: '9845012345' })); } });
     const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(`[${user ? user.email : 'guest'}] ${e.message}`));
     if (user) { await p.goto(`${APP}#access_token=${tokenFor(user)}&refresh_token=r&expires_in=3600&token_type=bearer`); await p.waitForTimeout(1800); }
@@ -34,21 +35,23 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('sign-in gate');
   let p = await ctxFor(null);
   await p.goto(APP + '#create'); await p.waitForTimeout(1500);
-  ok(await p.locator('#create .gate [data-signin]').isVisible() && !(await p.locator('#builderForm, #steps').first().isVisible()), 'creating requires sign-in (builder hidden behind the Google button)');
-  await p.click('#create .gate [data-signin]'); await p.waitForTimeout(800);
+  ok(/#signup$/.test(p.url()) && await p.locator('#authForm').isVisible() && !(await p.locator('#steps').isVisible()), 'creating requires sign-up first (name, mobile, then Google)', p.url());
+  await p.fill('#auName', 'Carol Couple'); await p.fill('#auPhone', '9999999999'); await p.check('#auOk'); await p.click('#authForm button[type=submit]'); await p.waitForTimeout(400);
+  ok(/#signup$/.test(p.url()) && await p.locator('#auPhoneErr').isVisible(), 'a fake-looking mobile number is refused');
+  await p.fill('#auPhone', '98450 12345'); await p.click('#authForm button[type=submit]'); await p.waitForTimeout(800);
   const authUrl = p.url();
   ok(authUrl.startsWith(`${SB}/auth/v1/authorize?provider=google&redirect_to=`), 'Continue with Google goes to Supabase Auth with provider=google', authUrl);
   await p.goto(APP + '#dashboard'); await p.waitForTimeout(1000);
-  ok(await p.locator('#dashboard .gate').isVisible(), 'the replies dashboard is protected too');
+  ok(/#signup$/.test(p.url()), 'the replies dashboard is protected too');
   await p.context().close();
 
   console.log('couple signs in and builds');
-  p = await ctxFor(carol);
+  p = await ctxFor(carol, false, true);
   ok(/#create$/.test(p.url()) && !p.url().includes('access_token'), 'after Google the token is taken out of the address and the builder opens', p.url());
   ok((await p.locator('#acct').textContent()).includes('Carol') && await p.locator('#signOut').isVisible(), 'account name and Sign out shown');
   ok(await p.locator('#navAdmin').isHidden() && await p.locator('#navReview').isHidden(), 'admin and review links hidden for a couple');
+  ok(sql(`select name||' '||phone from profiles where id='${carol.id}'`) === 'Carol Couple 9845012345', 'name and mobile number typed before Google are saved to the account', sql(`select name, phone from profiles where id='${carol.id}'`));
   await p.evaluate(() => document.querySelector('[data-step="3"]').click()); await p.waitForTimeout(800);
-  await p.check('#privOk');
   for (const f of ['p0', 'p1']) { await p.setInputFiles('#slotPhotoIn', `/tmp/media/${f}.jpg`); await p.waitForTimeout(2500); }
   await p.setInputFiles('#slotVideoIn', '/tmp/media/v.mp4'); await p.waitForTimeout(3500);
   await p.setInputFiles('#slotMahalIn', '/tmp/media/p2.jpg'); await p.waitForTimeout(2500);
@@ -61,16 +64,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // music: only a 30-second clip is uploaded
   await p.evaluate(() => document.querySelector('[data-step="4"]').click()); await p.waitForTimeout(600);
   await p.setInputFiles('#musicFile', '/tmp/media/song.mp3'); await p.waitForTimeout(2500);
-  await p.click('#stepSave'); await p.waitForTimeout(4000);
+  await p.click('#stepNext'); await p.waitForTimeout(4000);
   const mus = sql(`select content_type||' '||bytes from media where owner='${carol.id}' and kind='music' and status='active'`);
   ok(/^audio\/wav \d+$/.test(mus) && +mus.split(' ')[1] < 1.4e6, 'music: only a 30-second mono clip is uploaded, not the song file', mus);
   // finish: publish
-  await p.evaluate(() => document.querySelector('[data-step="7"]').click()); await p.waitForTimeout(600);
-  ok((await p.locator('#shareLink').inputValue()).startsWith('Your guest link appears'), 'no link is offered before publishing');
-  await p.check('#privOk2'); await p.click('#stepNext'); await p.waitForTimeout(2500);
+  ok(await p.locator('#linkRow').isHidden() && sql(`select published from invitations where owner='${carol.id}'`) === 'f', 'no link is offered before publishing');
+  await p.check('#privOk2'); await p.click('#finPreview2'); await p.waitForTimeout(2500);
   ok(sql(`select published from invitations where id='${invId}'`) === 't', 'finishing step 8 publishes the invitation');
-  await p.evaluate(() => document.querySelector('#dlgClose')?.click());
-  await p.evaluate(() => document.querySelector('[data-step="7"]').click()); await p.waitForTimeout(800);
+  await p.evaluate(() => document.querySelector('#dlgClose')?.click()); await p.waitForTimeout(500);
   const link = await p.locator('#shareLink').inputValue();
   ok(/#i\/[a-z0-9]{10}$/.test(link), 'real guest link shown', link);
 
@@ -131,7 +132,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.goto(APP + '#create'); await p.waitForTimeout(1200);
   await p.click('#signOut'); await p.waitForTimeout(2000);
   await p.goto(APP + '#create'); await p.waitForTimeout(1200);
-  ok(await p.locator('#create .gate').isVisible() && !(await p.evaluate(() => localStorage.getItem('invitereel.session'))), 'sign out clears the session and locks the builder');
+  ok(/#signup$/.test(p.url()) && !(await p.evaluate(() => localStorage.getItem('invitereel.session'))), 'sign out clears the session and locks the builder');
 
   ok(!errs.length, 'no page errors', errs);
   console.log(`\n${pass} passed, ${fail} failed`);

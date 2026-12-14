@@ -39,6 +39,23 @@ const FICON = {
   moon: '<svg class="ico" viewBox="0 0 32 32"><path d="M20 4a12 12 0 100 24A10 10 0 0120 4z" fill="#d4af37"/></svg>',
   rings: '<svg class="ico" viewBox="0 0 32 32"><circle cx="12" cy="19" r="8" fill="none" stroke="#e9c46a" stroke-width="3"/><circle cx="20" cy="19" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 6l2-3 2 3-2 3z" fill="#9ad3ff"/></svg>'
 };
+const LICON = {
+  rings: '<circle cx="9" cy="14" r="5.5"/><circle cx="15" cy="14" r="5.5"/><path d="M10.5 5l1.5-2 1.5 2-1.5 2z"/>',
+  mehndi: '<path d="M8 21v-8.5a1.5 1.5 0 013 0V8a1.5 1.5 0 013 0v4-5a1.5 1.5 0 013 0v7l1.6-1.6a1.4 1.4 0 012 2L16 19v2"/><circle cx="13.5" cy="15.5" r="1.6"/>',
+  haldi: '<path d="M3 12h18a9 9 0 01-18 0z"/><path d="M7 12c1-2 3-3 5-3s4 1 5 3"/>',
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  fire: '<path d="M12 3c1.5 4 6 6 6 11a6 6 0 01-12 0c0-3 1.5-4.5 3-6 0 2 .8 3.5 2.2 3.5C10.5 8 11 5.5 12 3z"/><path d="M5 21h14"/>',
+  kalash: '<path d="M8 9h8l1 3a6 6 0 01-10 0z"/><path d="M9 9c0-2 1-3 3-3s3 1 3 3M12 6V3M9 4l3 2 3-2M7 21h10l-1-3H8z"/>',
+  glass: '<path d="M6 3h5l-.6 6a2 2 0 01-3.8 0zM13 3h5l-.6 6a2 2 0 01-3.8 0z"/><path d="M8.5 11v9M15.5 11v9M6 21h5M13 21h5"/>',
+  moon: '<path d="M16 3a9 9 0 100 18 7.5 7.5 0 010-18z"/><path d="M18 8l.6 1.4L20 10l-1.4.6L18 12l-.6-1.4L16 10l1.4-.6z"/>',
+  feast: '<path d="M3 13h18M5 13a7 7 0 0114 0M12 6V4M4 17h16"/>',
+  star: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+  baraat: '<path d="M4 17h12l2-5h-4l-2-4H7l-1 4H4z"/><circle cx="8" cy="18" r="2"/><circle cx="15" cy="18" r="2"/>',
+  pray: '<path d="M12 21V9M12 9c-3 0-5-2-5-5 3 0 5 2 5 5zm0 0c3 0 5-2 5-5-3 0-5 2-5 5zM6 21h12"/>'
+};
+const LICON_NAMES = { rings: 'Engagement', mehndi: 'Mehendi', haldi: 'Haldi', music: 'Sangeet', fire: 'Wedding fire', kalash: 'Kalash', glass: 'Reception', moon: 'Nikah', feast: 'Feast', star: 'Celebration', baraat: 'Baraat', pray: 'Pooja' };
+const licon = f => { const k = f.icon && LICON[f.icon] ? f.icon : licKey(f.name); return `<svg class="li" viewBox="0 0 24 24" aria-hidden="true">${LICON[k]}</svg>`; };
+const licKey = n => { n = (n || '').toLowerCase(); return /haldi|pasupu|turmeric|manjal/.test(n) ? 'haldi' : /mehndi|mehendi|henna/.test(n) ? 'mehndi' : /sangeet|garba|dance|music|dj/.test(n) ? 'music' : /reception|party|cocktail/.test(n) ? 'glass' : /dinner|lunch|breakfast|feast|bhoj/.test(n) ? 'feast' : /nikah|walima/.test(n) ? 'moon' : /engage|ring|nichay|sagai|roka|nischay/.test(n) ? 'rings' : /baraat|procession|janavasam/.test(n) ? 'baraat' : /pooja|puja|vratham|ganesh|griha/.test(n) ? 'pray' : /kalash|kalyan|vivah|wedding|muhurt|marriage|ceremony|lagna|shaadi/.test(n) ? 'fire' : 'star'; };
 const ficon = n => { n = (n || '').toLowerCase(); return /haldi|pasupu|turmeric|manjal/.test(n) ? FICON.haldi : /mehndi|mehendi|henna/.test(n) ? FICON.mehndi : /sangeet|garba|dance|music/.test(n) ? FICON.music : /reception|party|dinner/.test(n) ? FICON.glass : /nikah|walima/.test(n) ? FICON.moon : /church|engage|ring|nichay|roka/.test(n) ? FICON.rings : FICON.fire; };
 
 /* ---------------- storage ---------------- */
@@ -116,8 +133,9 @@ const DB = (() => {
 const urlCache = new Map();
 const REMOTE = (window.BE && BE.remote) || new Map(); // id -> URL served by the media Worker
 const SRV = () => !!(window.BE && BE.ready && BE.user); // signed in to a connected server
-const GUESTLINK = !!(window.BE && BE.guestSlug); // opened from a guest link: never write to this device's saved invitation
-const mediaURL = async id => { if (!id) return null; if (SAMPLE_FILES[id]) return SAMPLE_FILES[id]; if (REMOTE.has(id)) return REMOTE.get(id); if (urlCache.has(id)) return urlCache.get(id); const b = await DB.get(id); if (!b) return null; const u = URL.createObjectURL(b); urlCache.set(id, u); return u; };
+const EMBED = window.IR_EMBED || null; // a downloaded invitation file
+const GUESTLINK = !!(window.BE && BE.guestSlug) || !!EMBED; // opened from a guest link: never write to this device's saved invitation
+const mediaURL = async id => { if (!id) return null; if (REMOTE.has(id)) return REMOTE.get(id); if (SAMPLE_FILES[id]) return SAMPLE_FILES[id]; if (urlCache.has(id)) return urlCache.get(id); const b = await DB.get(id); if (!b) return null; const u = URL.createObjectURL(b); urlCache.set(id, u); return u; };
 const meta = id => (S.media.meta[id] = S.media.meta[id] || { x: 50, y: 50, fit: 'cover', cap: '' });
 
 const lastDate = () => S.functions.map(f => f.date).filter(Boolean).sort().pop() || today();
@@ -264,7 +282,8 @@ function countdown() {
   return { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60, f };
 }
 const mainFn = () => S.functions.find(f => /muhur|wedding|kalyan|nikah|church|vivah|lagna|biye|shaadi|anand/i.test(f.name)) || S.functions[0];
-const mapsLink = f => f.map && /^https?:\/\//.test(f.map) ? f.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(f.address || f.venue || '');
+const isMapsURL = u => /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\//i.test((u || '').trim());
+const mapsLink = f => isMapsURL(S.mapLink) ? S.mapLink.trim() : f && f.map && isMapsURL(f.map) ? f.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((f && (f.address || f.venue)) || '');
 const calLink = f => {
   const st = (f.date || today()).replace(/-/g, '') + 'T' + (f.time || '09:00').replace(':', '') + '00';
   const [h, m] = (f.time || '09:00').split(':').map(Number); const e = new Date(2000, 0, 1, h + 3, m);
@@ -317,7 +336,7 @@ class Film {
       else if (k === 'photo') { if (!photos.length) continue; const ly = S.media.layout && S.media.layout !== 'auto' ? S.media.layout : lk.photo; const fr = S.media.frame && S.media.frame !== 'auto' ? S.media.frame : lk.frame; extra = { photos, ly, fr }; dur = (cfg.dur ? cfg.dur * 1000 : Math.min(30000, 1800 + photos.length * (S.media.per || 2.6) * 1000 * (ly === 'magazine' ? .7 : 1))); html = `<div class="media">${C.photoLayout(ly, photos, { frame: fr, aspect: S.media.aspect, names: `${names[0]} ${this.tr('and')} ${names[1]}`, title: this.tr('gal'), date: '', video: null })}${smp(isSample(photoIds[0]))}</div>`; }
       else if (k === 'video') { if (!video) continue; const vp = S.media.video && S.media.video !== 'auto' ? S.media.video : 'framed'; extra = { video }; dur = cfg.dur ? cfg.dur * 1000 : 12000; html = `<div class="media vmedia" data-noflip><div class="s-pre vtitle">${esc(this.tr('video') || 'Our wedding film')}</div><div class="vid ${vp}"><div class="vf"><video data-src="${video}" ${poster ? `poster="${poster}"` : ''} playsinline preload="metadata" controls controlslist="nodownload"></video><button type="button" class="vplay" data-act="vplay" aria-label="Play the wedding video"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></button><button type="button" class="vfs" data-act="vfs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>${S.media.vcap ? `<div class="vcap">${esc(S.media.vcap)}</div>` : ''}</div>${smp(isSample(vid))}${this.o.guest ? `<button type="button" class="s-link ghost vnext" data-act="next">${esc(this.tr('next') || 'Continue')}</button>` : ''}</div>`; }
       else if (k === 'date') { const wd = mf.date; html = `<div class="s-pre">${esc(this.tr('save'))}</div><div class="dnames">${esc(names[0])} <i>${esc(this.tr('and'))}</i> ${esc(names[1])}</div><div class="bigdate dreveal"><b>${esc(datePart(wd, lang, { day: 'numeric' }))}</b><span><span>${esc(datePart(wd, lang, { month: 'long' }))}</span><span>${esc(datePart(wd, lang, { year: 'numeric' }))}</span><span>${esc(datePart(wd, lang, { weekday: 'long' }))}</span></span></div><div class="dline"><span>${esc(mf.name || '')}</span><span>${esc(fmtTime(mf.time, lang))}</span></div>${S.muhurtham ? `<div class="dmuh"><small>${esc(this.tr('muhurtham') || 'Muhurtham')}</small><b>${esc(S.muhurtham)}</b></div>` : ''}${mf.venue || mf.address ? `<div class="s-small dven">${ICON.pin}${esc(mf.venue || mf.address)}</div>` : ''}<div class="cd">${['d', 'h', 'm', 's'].map(x => `<div><b data-cd="${x}">${c[x]}</b><span>${esc(this.tr(x))}</span></div>`).join('')}</div>${sec(this.tr2('save'))}`; }
-      else if (k === 'schedule') { if (!S.functions.length) continue; dur = cfg.dur ? cfg.dur * 1000 : 4000 + Math.min(6, S.functions.length) * 1400; html = `<div class="s-mid">${esc(this.tr('funcs'))}</div><div class="tl">${S.functions.slice(0, 6).map(f => `<a href="${mapsLink(f)}" target="_blank" rel="noopener" data-noflip>${ficon(f.name)}<b>${esc(f.name)}</b><i>${esc(datePart(f.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</i><br><small>${esc(f.venue || f.address || '')}</small>${f.desc ? `<em>${esc(f.desc)}</em>` : ''}</a>`).join('')}</div>`; }
+      else if (k === 'schedule') { if (!S.functions.length) continue; dur = cfg.dur ? cfg.dur * 1000 : 4000 + Math.min(6, S.functions.length) * 1400; html = `<div class="s-mid">${esc(this.tr('funcs'))}</div><div class="tl">${S.functions.slice(0, 6).map(f => `<a href="${mapsLink(f)}" target="_blank" rel="noopener" data-noflip>${(f.icon && LICON[f.icon] ? `<svg class="ico li" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">${LICON[f.icon]}</svg>` : ficon(f.name))}<b>${esc(f.name)}</b><i>${esc(datePart(f.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</i><br><small>${esc(f.venue || f.address || '')}</small>${f.desc ? `<em>${esc(f.desc)}</em>` : ''}</a>`).join('')}</div>`; }
       else if (k === 'venue') {
         const v0 = mf; if (!v0 || !(v0.venue || v0.address)) continue;
         const others = []; S.functions.forEach(f => { const key = (f.venue || f.address || '').trim(); if (f !== v0 && key && key !== (v0.venue || v0.address || '').trim() && !others.find(o => o.key === key)) others.push({ key, f }); });
@@ -381,7 +400,7 @@ class Film {
   async opening(waitTap) {
     const lk = this.lk, id = lk.open, O = C.OPEN[id], mf = mainFn() || {};
     const names = [S.bride || 'Bride', S.groom || 'Groom'];
-    const ctx = { guest: waitTap, tap: this.tr('tap'), n1: names[0], n2: names[1], i1: C.graphemes(names[0])[0] || '', i2: C.graphemes(names[1])[0] || '', together: this.tr('together'), date: fmtDate(mf.date, this.lang), studio: this.lang === 'en' ? 'Two families present' : this.tr('together'), uid: this.uid, burst: (x, y, n) => this.fx && this.fx.burst(x, y, n, (this.lk.w.tap || 'gold')) };
+    const ctx = { guest: waitTap, tap: this.tr('tap'), n1: names[0], n2: names[1], i1: C.graphemes(names[0])[0] || '', i2: C.graphemes(names[1])[0] || '', together: this.tr('together'), date: '', inv: this.lang === 'en' ? 'Wedding invitation' : this.tr('together'), studio: this.lang === 'en' ? 'Two families present' : this.tr('together'), uid: this.uid, burst: (x, y, n) => this.fx && this.fx.burst(x, y, n, (this.lk.w.tap || 'gold')) };
     const op = document.createElement('div'); op.className = 'op op-' + id; op.innerHTML = O.html(ctx); this.film.appendChild(op); this.op = op;
     this.go(0, true);
     const run = async () => { op.classList.add('go'); if (C.reduced()) { await C.an(op, [{ opacity: 1 }, { opacity: 0 }], 400); } else await O.run(op, ctx); op.remove(); if (this.op === op) this.op = null; if (!this.dead) this.go(0); };
@@ -502,7 +521,7 @@ document.addEventListener('pointermove', e => {
   document.body.appendChild(s); setTimeout(() => s.remove(), 800);
 });
 // page petals
-$('#bgfx').innerHTML = Array.from({ length: 16 }, (_, k) => { const c = ['#e3b7b5', '#d9bf8c', '#f2e2d0', '#c99a9a'][k % 4]; return `<i style="left:${rnd(0, 100)}%;--s:${rnd(9, 17)}px;--dx:${rnd(-90, 90)}px;--r:${rnd(120, 420)}deg;animation-duration:${rnd(18, 34)}s;animation-delay:${-rnd(0, 34)}s"><svg viewBox="-12 -12 24 24">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="4.3" ry="7" transform="rotate(${a}) translate(0 -5.6)" fill="${c}"/>`).join('')}<circle r="2.4" fill="#c9a24a"/></svg></i>`; }).join('');
+$('#bgfx').innerHTML = Array.from({ length: 9 }, (_, k) => { const c = ['#d9d6cf', '#e6e2da', '#cfcac0', '#ebe8e2'][k % 4]; return `<i style="left:${rnd(0, 100)}%;--s:${rnd(9, 17)}px;--dx:${rnd(-90, 90)}px;--r:${rnd(120, 420)}deg;animation-duration:${rnd(18, 34)}s;animation-delay:${-rnd(0, 34)}s"><svg viewBox="-12 -12 24 24">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="4.3" ry="7" transform="rotate(${a}) translate(0 -5.6)" fill="${c}"/>`).join('')}<circle r="2.4" fill="#b9b3a7"/></svg></i>`; }).join('');
 
 /* ---------------- HOME ---------------- */
 let heroFilm, heroIdx = 0;
@@ -522,7 +541,7 @@ $('#marq').innerHTML = (T.map(t => t.name).join(' • ') + ' • ').repeat(2).sp
 let tFilter = 'all';
 function renderTemplates() {
   const groups = ['all', ...Object.keys(GROUPS)];
-  $('#tchips').innerHTML = groups.map(g => `<button class="chip" type="button" data-g="${g}" aria-pressed="${g === tFilter}">${g === 'all' ? 'All 25' : GROUPS[g] + ' (' + T.filter(t => t.group === g).length + ')'}</button>`).join('');
+  $('#tchips').innerHTML = groups.map(g => `<button class="chip" type="button" data-g="${g}" aria-pressed="${g === tFilter}">${g === 'all' ? 'All designs' : GROUPS[g]}</button>`).join('');
   const grid = $('#tgrid');
   if (!grid.dataset.built) {
     grid.innerHTML = T.map((t, i) => `<article class="tcard" data-g="${t.group}"><div class="phone" data-tpl="${t.id}" role="button" tabindex="0" aria-label="Preview ${esc(t.name)}">${miniHTML(t)}</div><div class="row"><h3>${esc(t.name)}</h3><span class="num">#${i + 1}</span></div><small>${esc(GROUPS[t.group])}</small><button class="btn sm ghost" type="button" data-use="${t.id}">Use this</button></article>`).join('');
@@ -550,36 +569,50 @@ $('#dlgClose').addEventListener('click', () => { dlgFilm?.destroy(); $('#dlg').c
 $('#dlg').addEventListener('close', () => dlgFilm?.destroy());
 
 /* ---------------- BUILDER (studio) ---------------- */
-const STEPS = ['Template', 'Couple', 'Functions', 'Photos and videos', 'Music', 'Scenes', 'Design studio', 'Share'];
+const PANES = ['Template', 'Couple', 'Functions', 'Photos and video', 'Music', 'Scenes', 'Colours and motion', 'Finish'];
+const ORDER = [0, 1, 2, 3, 4, 7]; // the main path; panes 5 and 6 are optional, opened from Finish
+const STEPS = ORDER.map(i => PANES[i]);
+const SICON = ['tpl', 'heart', 'clock', 'photo', 'music', 'film', 'custom', 'check'];
 let step = 0, prevFilm, prevT, prevFirst = true;
 // guided editor: one option at a time, what it changes, its controls, live preview, save, back and next
 const STEP_INFO = [
-  ['Choose the look of the whole invitation: artwork, colours, fonts, opening animation and motion. Your details stay when you switch.', 'template'],
-  ['Names of the bride and groom, their families, the message for guests and an optional hashtag.', 'cover'],
-  ['Every function with its date, start time, venue, Google Maps location and an optional description. Add, edit or remove events here. Also the Muhurtham time.', 'schedule'],
-  ['Your 2 or 3 wedding photos (screen 2), the wedding video (its own screen with a player) and the Mahal photo (shown with the location). Samples show until you upload yours.', 'photo'],
-  ['A song from your phone (pick the 30 seconds that loop) or a built-in tune, the volume and the fade-in.', 'cover'],
-  ['The order of the screens guests see, which ones are shown, and each screen\'s length, transition and background.', null],
-  ['Colours, fonts, text size and position, the name animation, text panel, opening effect, motion, floating flowers and decorations, gift and contact details.', 'cover'],
-  ['Your invitation link and QR code to send on WhatsApp, after accepting the privacy policy.', 'end']
+  ['Choose the look of your whole invitation. Your details stay when you switch.', 'template'],
+  ['Names, families, the message for guests, the language, and your WhatsApp number for replies.', 'cover'],
+  ['Every function with its date, time and venue name, and one Google Maps link for the Mahal.', 'schedule'],
+  ['Your 2 or 3 wedding photos, the wedding video and the Mahal photo. Samples show until you add yours.', 'photo'],
+  ['A song from your phone (pick the 30 seconds that loop) or a built-in tune.', 'cover'],
+  ['Optional: the order of the screens, which ones show, and how long each plays.', null],
+  ['Optional: colours, fonts, the opening, motion and the floating flowers.', 'cover'],
+  ['Preview it, download it, or share it on WhatsApp.', 'end']
 ];
 let doneSteps = new Set(JSON.parse(localStorage.getItem('invitereel.done') || '[]'));
+const NAVI = { back: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', next: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' };
+const SVGI = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${{ tpl: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>', heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>', music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>', custom: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 000 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2.5-1.5H18a3 3 0 003-3"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>', check: '<path d="M4 12l5 5L20 6"/>' }[k]}</svg>`;
 function renderSteps() {
-  $('#steps').innerHTML = STEPS.map((s, i) => `<button type="button" data-step="${i}" ${i === step ? 'aria-current="step"' : ''} class="${doneSteps.has(i) ? 'done' : ''}"><b>${doneSteps.has(i) && i !== step ? '✓' : i + 1}</b>${s}</button>`).join('');
-  $('#guide').innerHTML = `<div class="gtop"><span class="gcount">Step ${step + 1} of ${STEPS.length}</span><div class="gprog" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${step + 1}"><i style="width:${(step + 1) / STEPS.length * 100}%"></i></div></div><p class="gwhat"><b>What this changes:</b> ${esc(STEP_INFO[step][0])}</p>`;
-  $('#stepNav').innerHTML = `<button class="btn ghost" type="button" data-nav="-1" ${step === 0 ? 'disabled' : ''}>Back</button><button class="btn ghost" type="button" id="stepSave">Save</button><button class="btn" type="button" id="stepNext">${step === STEPS.length - 1 ? 'Save and see the full preview' : `Save and next: ${STEPS[step + 1]}`}</button>`;
+  const pos = ORDER.indexOf(step), extra = pos < 0;
+  $('#steps').innerHTML = ORDER.map((pi, i) => `<button type="button" data-step="${pi}" ${pi === step ? 'aria-current="step"' : ''} class="${doneSteps.has(pi) ? 'done' : ''}"><span class="sn">${doneSteps.has(pi) && pi !== step ? SVGI('check') : SVGI(SICON[pi])}</span><span class="sl">${esc(PANES[pi])}</span></button>`).join('');
+  $('#guide').innerHTML = extra ? `<div class="gtop"><span class="gcount">Optional</span><b class="gtitle">${esc(PANES[step])}</b></div><p class="gwhat">${esc(STEP_INFO[step][0])}</p>`
+    : `<div class="gtop"><span class="gcount">Step ${pos + 1} of ${ORDER.length}</span><div class="gprog" role="progressbar" aria-valuemin="1" aria-valuemax="${ORDER.length}" aria-valuenow="${pos + 1}"><i style="width:${(pos + 1) / ORDER.length * 100}%"></i></div></div><p class="gwhat">${esc(STEP_INFO[step][0])}</p>`;
+  const nextP = extra ? 7 : ORDER[pos + 1];
+  $('#stepNav').innerHTML = extra ? `<button class="btn ghost" type="button" data-goto="7">${NAVI.back}Back to Finish</button><span class="saved" id="savedMark"></span>`
+    : `<button class="btn ghost" type="button" data-nav="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Back">${NAVI.back}<span>Back</span></button><span class="saved" id="savedMark">Saved automatically</span>${nextP !== undefined ? `<button class="btn" type="button" id="stepNext"><span>Next: ${esc(PANES[nextP])}</span>${NAVI.next}</button>` : `<button class="btn" type="button" id="finPreview2">${SVGI('film')}<span>Watch full preview</span></button>`}`;
   if (STEP_INFO[step][1] && prevFilm && prevFilm.scenes) previewScene(STEP_INFO[step][1]);
   $$('#create .pane').forEach((p, i) => p.classList.toggle('on', i === step));
+  if (step === 7) renderShare();
   $('#steps [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   if (step === 4) renderMusic(); if (step === 5) renderScenes(); if (step === 6) renderStudio();
 }
 $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { step = +b.dataset.step; renderSteps(); } });
-const saveStep = async () => { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (SRV()) { try { await syncMedia(); await BE.saveInvitation(S, step === STEPS.length - 1 ? { publish: true } : {}); } catch (err) { toast('Saved on this device. Server: ' + err.message); return false; } } renderShare(); doneSteps.add(step); localStorage.setItem('invitereel.done', JSON.stringify([...doneSteps])); toast('Saved'); return true; };
+const saveStep = async quiet => { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (SRV()) { try { await syncMedia(); await BE.saveInvitation(S, step === 7 && S.privacyOk2 ? { publish: true } : {}); if (step === 7) renderShare(); } catch (err) { toast('Saved on this device. Server: ' + err.message); return false; } } doneSteps.add(step); localStorage.setItem('invitereel.done', JSON.stringify([...doneSteps])); const sm = $('#savedMark'); if (sm) { sm.textContent = 'Saved'; } if (!quiet) toast('Saved'); return true; };
+const goStep = async pi => { await saveStep(true); step = pi; renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('#stepNav').addEventListener('click', async e => {
-  if (e.target.closest('#stepSave')) { await saveStep(); renderSteps(); }
-  if (e.target.closest('#stepNext')) { if (step === STEPS.length - 1 && !S.privacyOk2) { toast('Please accept the privacy policy first'); $('#privOk2').focus(); return; } await saveStep(); if (step < STEPS.length - 1) { step++; renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else openPreview(S.tpl, true); }
+  if (e.target.closest('#stepNext')) { const pos = ORDER.indexOf(step); goStep(ORDER[pos + 1]); }
+  if (e.target.closest('#finPreview2')) { await saveStep(true); openPreview(S.tpl, true); }
 });
-$('#create').addEventListener('click', e => { const n = e.target.closest('[data-nav]'); if (n) { step = Math.max(0, Math.min(STEPS.length - 1, step + +n.dataset.nav)); renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('#create').addEventListener('click', e => {
+  const n = e.target.closest('[data-nav]'); if (n) { const pos = ORDER.indexOf(step); goStep(ORDER[Math.max(0, pos + +n.dataset.nav)]); return; }
+  const g = e.target.closest('[data-goto]'); if (g) goStep(+g.dataset.goto);
+});
 // live preview: re-renders quickly and stays on the scene being edited
 const refreshPreview = (opts = {}) => {
   clearTimeout(prevT);
@@ -720,16 +753,16 @@ const PRESET = ['Engagement', 'Haldi', 'Mehendi', 'Sangeet', 'Muhurtham', 'Weddi
 function renderFuncs() {
   const box = $('#funcs');
   if (box.contains(document.activeElement)) return;
-  box.innerHTML = S.functions.map((f, i) => `<div class="fcard" data-fi="${i}"><button class="iconbtn x" type="button" data-del="${i}" aria-label="Remove ${esc(f.name)}">${ICON.x}</button>
-    <div class="two"><label>Function name<input list="fpre" data-ff="name" value="${esc(f.name)}"></label><label>Venue name<input data-ff="venue" value="${esc(f.venue)}"></label></div>
+  box.innerHTML = S.functions.map((f, i) => `<div class="fcard" data-fi="${i}"><div class="fhead"><span class="fic">${licon(f)}</span><b>${esc(f.name || 'New function')}</b><button class="iconbtn x" type="button" data-del="${i}" aria-label="Remove ${esc(f.name)}">${ICON.x}</button></div>
+    <div class="two"><label>Function name<input list="fpre" data-ff="name" value="${esc(f.name)}"></label><label>Venue name<input data-ff="venue" value="${esc(f.venue)}" placeholder="${esc(S.functions[0] && S.functions[0].venue || 'Mahal name')}"></label></div>
     <div class="two"><label>Date<input type="date" data-ff="date" value="${esc(f.date)}" required></label><label>Start time<input type="time" data-ff="time" value="${esc(f.time)}"></label></div>
-    <label>Address <small>guests tap it to open Google Maps</small><input data-ff="address" value="${esc(f.address)}"></label>
-    <label>Google Maps link <small>optional: paste the venue's share link for an exact pin</small><input type="url" data-ff="map" value="${esc(f.map)}" placeholder="https://maps.app.goo.gl/..."></label>
-    <label>Description <small>optional, shown in the function list</small><textarea data-ff="desc" maxlength="200" rows="2">${esc(f.desc || '')}</textarea></label>
-    <div class="two"><label>Dress code<input data-ff="dress" value="${esc(f.dress)}"></label><a class="btn sm ghost" style="align-self:end" target="_blank" rel="noopener" href="${mapsLink(f)}">${ICON.pin.replace('<svg', '<svg width="18" height="18"')} Test map</a></div></div>`).join('') + `<datalist id="fpre">${PRESET.map(p => `<option value="${p}">`).join('')}</datalist>`;
+    <label>Description <small>optional</small><textarea data-ff="desc" maxlength="200" rows="2">${esc(f.desc || '')}</textarea></label>
+    <div class="two"><label>Dress code <small>optional</small><input data-ff="dress" value="${esc(f.dress)}"></label><label>Icon<select data-ff="icon"><option value="">Automatic (${esc(LICON_NAMES[licKey(f.name)])})</option>${Object.keys(LICON).map(k => `<option value="${k}" ${f.icon === k ? 'selected' : ''}>${LICON_NAMES[k]}</option>`).join('')}</select></label></div></div>`).join('') + `<datalist id="fpre">${PRESET.map(p => `<option value="${p}">`).join('')}</datalist>`;
+  const ml = $('#mapLinkIn'); if (document.activeElement !== ml) ml.value = S.mapLink || '';
 }
 $('#funcs').addEventListener('input', e => { const c = e.target.closest('[data-fi]'), k = e.target.dataset.ff; if (!c || !k) return; S.functions[+c.dataset.fi][k] = e.target.value; save(); refreshPreview(); });
-$('#funcs').addEventListener('change', () => { renderFuncs(); renderBuilderNote(); });
+$('#funcs').addEventListener('change', () => { renderFuncs(); renderBuilderNote(); refreshPreview(); });
+$('#mapLinkIn').addEventListener('input', e => { const v = e.target.value.trim(); $('#mapErr').hidden = !v || isMapsURL(v); S.mapLink = v && isMapsURL(v) ? v : ''; save(); });
 $('#funcs').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; S.functions.splice(+d.dataset.del, 1); save(); renderFuncs(); refreshPreview(); });
 $('#addFunc').addEventListener('click', () => { S.functions.push({ id: 'f' + Date.now(), name: PRESET[S.functions.length % PRESET.length], date: lastDate(), time: '18:00', venue: '', address: '', map: '', dress: '', desc: '' }); save(); renderFuncs(); refreshPreview(); });
 const renderBuilderNote = () => { $('#delNote').querySelector('b') && ($('#delNote b').textContent = fmtDate(deleteDate())); };
@@ -754,19 +787,22 @@ async function videoPoster(file) {
     return await new Promise(r => c.toBlob(b => r(b), 'image/webp', .75));
   } catch (e) { return null; }
 }
+const isImg = f => /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
+const isVid = f => /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name));
+const canShow = async b => { try { const bm = await createImageBitmap(b); bm.close && bm.close(); return true; } catch (e) { return false; } };
 async function addFiles(files, kind, replaceId) {
   let added = 0;
   for (const f of files) {
     if (kind === 'photo') {
-      if (!f.type.startsWith('image/')) continue; if (!replaceId && S.photos.length >= 3) { toast('Up to 3 photos: replace one instead'); break; }
-      const b = await resizeImage(f); const id = 'p' + Date.now() + Math.random().toString(36).slice(2, 6); await DB.put(id, b);
+      if (!isImg(f)) { toast('Please choose a photo (JPG or PNG)'); continue; } if (!replaceId && S.photos.length >= 3) { toast('Up to 3 photos: replace one instead'); break; }
+      const b = await resizeImage(f); if (!(await canShow(b))) { toast('This photo format cannot be shown. Please choose a JPG or PNG.'); continue; } const id = 'p' + Date.now() + Math.random().toString(36).slice(2, 6); await DB.put(id, b);
       if (replaceId) { const ix = S.photos.indexOf(replaceId); S.photos[ix] = id; S.media.meta[id] = { ...meta(replaceId), x: 50, y: 50 }; delete S.media.meta[replaceId]; ['bride', 'groom'].forEach(k => { if (S.media[k] === replaceId) S.media[k] = id; }); if (editId === replaceId) editId = id; }
       else { S.photos.push(id); meta(id); }
       added++;
     } else if (kind === 'mahal') {
-      if (!f.type.startsWith('image/')) continue; const b = await resizeImage(f); const id = 'm' + Date.now(); await DB.put(id, b); S.mahal = id; meta(id); added++; break;
+      if (!isImg(f)) { toast('Please choose a photo of the Mahal (JPG or PNG)'); continue; } const b = await resizeImage(f); if (!(await canShow(b))) { toast('This photo format cannot be shown. Please choose a JPG or PNG.'); continue; } const id = 'h' + Date.now(); await DB.put(id, b); S.mahal = id; meta(id); added++; break;
     } else {
-      if (!f.type.startsWith('video/')) continue; if (!replaceId && S.videos.length >= 1) replaceId = S.videos[0]; if (f.size > 60e6) { toast('Video is too big: keep it under 60 MB'); continue; }
+      if (!isVid(f)) { toast('Please choose a video file'); continue; } if (!replaceId && S.videos.length >= 1) replaceId = S.videos[0]; if (f.size > 60e6) { toast('Video is too big: keep it under 60 MB'); continue; }
       const id = 'v' + Date.now(); await DB.put(id, f); const pst = await videoPoster(f); if (pst) await DB.put(id + '-poster', pst);
       if (replaceId) S.videos[S.videos.indexOf(replaceId)] = id; else S.videos.push(id); added++;
     }
@@ -816,7 +852,7 @@ Object.entries(SLOT_IN).forEach(([k, sel]) => $(sel).addEventListener('change', 
 $('#privOk').addEventListener('change', e => { S.privacyOk = e.target.checked; save(); });
 $('#mediaPane').addEventListener('click', e => {
   const sl = e.target.closest('[data-slot]');
-  if (sl) { if (!S.privacyOk) { toast('Please read and accept the privacy policy first'); const ag = $('#mediaPane .agree'); ag.classList.add('shake'); setTimeout(() => ag.classList.remove('shake'), 700); $('#privOk').focus(); return; } slotTarget = sl.dataset.rep || null; $(SLOT_IN[sl.dataset.slot]).click(); return; }
+  if (sl) { slotTarget = sl.dataset.rep || null; $(SLOT_IN[sl.dataset.slot]).click(); return; }
   const r = e.target.closest('[data-rm]');
   if (r) { const id = r.dataset.rm; if (S.mahal === id) delete S.mahal; S.photos = S.photos.filter(x => x !== id); S.videos = S.videos.filter(x => x !== id); ['bride', 'groom'].forEach(k => { if (S.media[k] === id) delete S.media[k]; }); if (editId === id) editId = null; save(); renderMedia(); refreshPreview(); if (SRV()) syncMediaSoon(); toast(SRV() ? 'Removed' : 'Removed. Undo brings it back.'); return; }
   const mv = e.target.closest('[data-pmove]'); if (mv) { const i = +mv.closest('[data-pi]').dataset.pi, j = i + +mv.dataset.pmove; if (j < 0 || j >= S.photos.length) return; [S.photos[i], S.photos[j]] = [S.photos[j], S.photos[i]]; save(); renderMedia(); refreshPreview({ scene: 'photo' }); return; }
@@ -891,18 +927,65 @@ $('#langSel').innerHTML = langOpts(S.lang); $('#lang2Sel').innerHTML = '<option 
 // share
 function renderShare() {
   const base = SRV() && BE.slug && BE.published ? BE.guestLink() : '';
-  $('#shareLink').value = base || (SRV() ? 'Your guest link appears after you finish this step (Save and see the full preview).' : 'Preview mode: sharing needs the server (see README, "Go live"). Saved on this device only.');
-  $('#copyShare').disabled = !base; $('#copyShare').dataset.copy = base;
+  $('#linkRow').hidden = !base; $('#shareLink').value = base; $('#copyShare').dataset.copy = base;
+  $('#finShareHint').textContent = base ? 'Sends your invitation link' : 'Sends the invitation file on WhatsApp';
   $('#privOk2').checked = !!S.privacyOk2;
-  const q = $('#qr'); q.innerHTML = ''; q.hidden = !window.QRCode;
-  if (!base) q.hidden = true; else if (window.QRCode) { try { new QRCode(q, { text: base, width: 160, height: 160, colorDark: '#2a0a17', colorLight: '#ffffff' }); } catch (e) { } }
+  const q = $('#qr'); q.innerHTML = ''; q.hidden = !(base && window.QRCode);
+  if (base && window.QRCode) { try { new QRCode(q, { text: base, width: 150, height: 150, colorDark: '#111111', colorLight: '#ffffff' }); } catch (e) { } }
 }
+const needAgree = () => { if (S.privacyOk2) return false; toast('Please tick the privacy box first'); const a = $('#create .finish .agree'); a.classList.add('shake'); setTimeout(() => a.classList.remove('shake'), 700); return true; };
+const blobToData = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+// one self-contained file: the app's code and styles, the invitation details and every photo, video and song inside
+function cleanBody() {
+  const c = document.body.cloneNode(true);
+  c.querySelectorAll('script, .toast, .spark, .op, dialog[open]').forEach(n => n.tagName === 'DIALOG' ? n.removeAttribute('open') : n.remove());
+  c.querySelectorAll('.phone, #tgrid, #hgal, #tplMinis, #bgfx, #marq, #funcs, #photoSlots, #videoSlot, #mahalSlot, #sceneList, #dTable, #adminBody, #reviewBody').forEach(n => { n.innerHTML = ''; n.removeAttribute('data-built'); });
+  c.querySelectorAll('.view.on').forEach(n => n.classList.remove('on'));
+  c.className = '';
+  return c.innerHTML;
+}
+async function buildInviteFile() {
+  const ids = [...usePhotos(), useVideo(), useMahal(), S.music.kind === 'file' ? S.music.id : null].filter(Boolean);
+  const vid = useVideo(); if (vid && (SAMPLE_FILES[vid + '-poster'] || await DB.get(vid + '-poster'))) ids.push(vid + '-poster');
+  const media = {};
+  for (const id of ids) { let b = await DB.get(id); if (!b) { const u = SAMPLE_FILES[id] || REMOTE.get(id); if (u) b = await (await fetch(u)).blob(); } if (b) media[id] = await blobToData(b); }
+  const css = await Promise.all([...document.querySelectorAll('link[rel=stylesheet][href^="css/"]')].map(l => fetch(l.getAttribute('href')).then(r => r.text())));
+  const js = await Promise.all(['js/templates.js', 'js/worlds.js', 'js/luxe.js', 'js/cinema.js', 'js/i18n.js', 'js/app.js'].map(u => fetch(u).then(r => r.text())));
+  const data = { ...S, rsvps: [], wishes: [], sample: false, privacyOk: true }; delete data.expired;
+  const safe = t => t.replace(/<\/(script|style)/gi, '<\\/$1');
+  const fonts = document.querySelector('link[href*="fonts.googleapis"]')?.outerHTML || '';
+  const names = `${S.bride || ''} & ${S.groom || ''}`;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(names)}: wedding invitation</title>${fonts}<style>${safe(css.join('\n'))}</style></head><body>${safe(cleanBody())}<script>window.IR_EMBED=${safe(JSON.stringify({ S: data, media }))};</script>${js.map(t => `<script>${safe(t)}</script>`).join('')}</body></html>`;
+  return new File([html], `${(S.bride || 'our')}-${(S.groom || 'wedding')}-invitation.html`.toLowerCase().replace(/[^a-z0-9.-]+/g, '-'), { type: 'text/html' });
+}
+async function downloadInvite() {
+  if (needAgree()) return null;
+  toast('Preparing your invitation…');
+  try { const f = await buildInviteFile(); const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Downloaded: ' + f.name); return f; }
+  catch (err) { toast('Could not prepare the file: ' + err.message); return null; }
+}
+$('#finDownload').addEventListener('click', downloadInvite);
+$('#finPreview').addEventListener('click', async () => { await saveStep(true); openPreview(S.tpl, true); });
+$('#finShare').addEventListener('click', async () => {
+  if (needAgree()) return;
+  const names = `${S.bride} & ${S.groom}`;
+  const base = SRV() && BE.slug && BE.published ? BE.guestLink() : '';
+  if (SRV() && !base) { await saveStep(true); renderShare(); }
+  const link = SRV() && BE.slug && BE.published ? BE.guestLink() : '';
+  if (link) { location.href = 'https://wa.me/?text=' + encodeURIComponent(`${names} invite you to their wedding. Open the invitation: ${link}`); return; }
+  toast('Preparing your invitation…');
+  try {
+    const f = await buildInviteFile();
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: `${names}: wedding invitation`, text: `${names} invite you to their wedding. Open the file to watch the invitation.` }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const f = await downloadInvite(); if (f) setTimeout(() => toast('Downloaded. In WhatsApp, tap the clip icon, choose Document and send the file.'), 1500);
+});
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-copy]'); if (!c) return;
   try { await navigator.clipboard.writeText(c.dataset.copy); toast('Link copied'); } catch (err) { toast(c.dataset.copy); }
 });
-$('#privOk2').addEventListener('change', e => { S.privacyOk2 = e.target.checked; save(); });
 
+$('#privOk2').addEventListener('change', e => { S.privacyOk2 = e.target.checked; save(); });
 /* ---------------- GUEST INVITATION ---------------- */
 let gFilm, gLang, gStarted = false;
 async function renderGuest() {
@@ -917,7 +1000,7 @@ async function renderGuest() {
   await gFilm.render();
   const g = $('#guestBody'); g.dir = L[gLang]?.rtl ? 'rtl' : 'ltr'; g.style.fontFamily = langFont(gLang) + '"DM Sans",sans-serif';
   g.style.setProperty('--brand', t.p.acc === '#fff3e0' ? t.p.bg : t.p.acc);
-  $('#gFuncs').innerHTML = `<h2>${ICON.cal}${esc(tr('funcs'))}</h2>` + S.functions.map((f, i) => `<article class="ev" style="--evc:${i % 2 ? t.p.acc2 : t.p.acc}"><h3>${esc(f.name)}</h3><div class="when">${esc(fmtDate(f.date, gLang))} · ${esc(fmtTime(f.time, gLang))}</div>${f.desc ? `<p class="desc">${esc(f.desc)}</p>` : ''}
+  $('#gFuncs').innerHTML = `<h2>${ICON.cal}${esc(tr('funcs'))}</h2>` + S.functions.map((f, i) => `<article class="ev" style="--evc:${i % 2 ? t.p.acc2 : t.p.acc}"><h3><span class="fic">${licon(f)}</span>${esc(f.name)}</h3><div class="when">${esc(fmtDate(f.date, gLang))} · ${esc(fmtTime(f.time, gLang))}</div>${f.desc ? `<p class="desc">${esc(f.desc)}</p>` : ''}
     <a class="venue" href="${mapsLink(f)}" target="_blank" rel="noopener">${ICON.pin}<span><b>${esc(f.venue || f.address)}</b><small>${esc(f.address)}</small><small>${esc(tr('dir'))}</small></span></a>
     ${f.dress ? `<div><b>${esc(tr('dress'))}:</b> ${esc(f.dress)}</div>` : ''}
     <div class="acts"><a class="btn sm" href="${mapsLink(f)}" target="_blank" rel="noopener">${esc(tr('dir'))}</a><a class="btn sm ghost" href="${calLink(f)}" target="_blank" rel="noopener">${esc(tr('cal'))}</a></div></article>`).join('');
@@ -982,6 +1065,7 @@ function renderRsvp(tr) {
     const rec = { name: r.name, at: r.at, status: r.status, fns: r.status === 'yes' ? [...r.fns] : [], extra: r.status === 'yes' ? r.extra : 0, food: r.food, msg: r.msg };
     try {
       if (window.BE && BE.guestSlug) await BE.submitRsvp(BE.guestSlug, rec);
+      else if (EMBED) { const to = (S.contact || '').replace(/\D/g, '').replace(/^0+/, ''); const fnN = rec.fns.map(id => (S.functions.find(f => f.id === id) || {}).name).filter(Boolean).join(', '); const txt = `RSVP for ${S.bride} & ${S.groom}\nName: ${rec.name}\n${rec.status === 'yes' ? `Coming: ${fnN}${rec.extra ? `\nWith me: ${rec.extra}` : ''}${rec.food ? `\nFood: ${rec.food === 'veg' ? 'Veg' : 'Non-veg'}` : ''}` : 'Sorry, cannot come'}${rec.msg ? `\nMessage: ${rec.msg}` : ''}`; if (!to) { toast('The couple has not added a WhatsApp number. Please message them directly.'); return; } window.open(`https://wa.me/${to.length === 10 ? '91' + to : to}?text=${encodeURIComponent(txt)}`, '_blank'); }
       else { const ix = S.rsvps.findIndex(x => x.name.toLowerCase() === rec.name.toLowerCase()); if (ix >= 0) S.rsvps[ix] = rec; else S.rsvps.push(rec); save(); }
     } catch (err) { toast(err.message || 'Could not send. Please try again.'); return; }
     r.sent = true; renderRsvp(tr); const bx = $('#gRsvp').getBoundingClientRect(); confetti(bx.left + bx.width / 2, bx.top + 60);
@@ -1071,26 +1155,28 @@ function showGate(v) {
 }
 function renderAcct() {
   const a = $('#acct'); if (!a) return;
-  if (!window.BE || !BE.ready) { a.innerHTML = '<span class="mode-pill" title="Saved on this device only. Sign-in and sharing turn on when the server is connected.">Preview mode</span>'; return; }
+  if (!window.BE || !BE.ready) { const ac = account(); a.innerHTML = ac ? `<span class="who">${esc(ac.name.split(' ')[0])}</span><button type="button" class="btn sm ghost" id="signOutLocal">Sign out</button>` : '<a class="btn sm" href="#signup">Sign up free</a>'; return; }
   a.innerHTML = BE.user ? `${BE.user.avatar ? `<img src="${esc(BE.user.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="who" title="${esc(BE.user.email)}">${esc((BE.user.name || '').split(' ')[0])}</span><button type="button" class="btn sm ghost" id="signOut">Sign out</button>` : `<button type="button" class="btn sm" data-signin="#create">Sign in</button>`;
   $('#navAdmin').hidden = BE.role !== 'admin'; $('#navReview').hidden = !['admin', 'reviewer'].includes(BE.role);
 }
 document.addEventListener('click', async e => {
   const si = e.target.closest('[data-signin]'); if (si && window.BE && BE.ready) { BE.signIn(si.dataset.signin); return; }
+  if (e.target.closest('#signOutLocal')) { localStorage.removeItem(ACC_KEY); toast('Signed out'); location.hash = 'home'; renderAcct(); return; }
   if (e.target.closest('#signOut')) { await BE.signOut(); toast('Signed out'); location.hash = 'home'; location.reload(); }
 });
 
 async function renderAdmin() {
   const box = $('#adminBody');
-  if (!window.BE || !BE.ready) { box.innerHTML = '<p class="mode-note">The admin page needs the server. In Preview mode there are no accounts.</p>'; return; }
+  if (!window.BE || !BE.ready) { box.innerHTML = `<div class="mode-note"><div><b>The admin page switches on with Google sign-in.</b><p>Here you will see every user with their name and mobile number, give the Content Review Admin role, read custom design requests (₹299), and watch the automatic photo and video deletion. Until the server is connected, there are no accounts to show.</p></div></div>`; return; }
   if (!BE.user) { showGate('admin'); return; }
   box.innerHTML = '<p class="mute">Loading…</p>';
   try {
-    const [users, st] = await Promise.all([BE.adminUsers(), BE.deletionStatus()]);
+    const [users, st, reqs] = await Promise.all([BE.adminUsers(), BE.deletionStatus(), BE.customRequests().catch(() => [])]);
     const c = st.counts || {};
     const when = t => t ? new Date(t).toLocaleString() : '—';
     box.innerHTML = `<section><h2>Users and roles</h2><p class="mute">Content Review Admins can read invitation text only: no photos, videos, guest replies, editing or user management. The database enforces this.</p>
-      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Invitations</th><th>Joined</th><th>Role</th></tr></thead><tbody>${users.map(u => `<tr><td>${esc(u.name || '')}</td><td>${esc(u.email || '')}</td><td>${u.invitations}</td><td>${esc(new Date(u.created_at).toLocaleDateString())}</td><td><select data-role="${u.id}" aria-label="Role for ${esc(u.email || '')}" ${u.id === BE.user.id ? 'disabled' : ''}>${[['user', 'Couple (user)'], ['reviewer', 'Content Review Admin'], ['admin', 'Main admin']].map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></section>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Invitations</th><th>Joined</th><th>Role</th></tr></thead><tbody>${users.map(u => `<tr><td>${esc(u.name || '')}</td><td>${esc(u.email || '')}</td><td>${u.phone ? '+91 ' + esc(fmtPhone(u.phone)) : ''}</td><td>${u.invitations}</td><td>${esc(new Date(u.created_at).toLocaleDateString())}</td><td><select data-role="${u.id}" aria-label="Role for ${esc(u.email || '')}" ${u.id === BE.user.id ? 'disabled' : ''}>${[['user', 'Couple (user)'], ['reviewer', 'Content Review Admin'], ['admin', 'Main admin']].map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></section>
+      <section><h2>Custom design requests (₹299)</h2>${reqs.length ? `<div class="tablewrap"><table><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Wedding</th><th>Request</th></tr></thead><tbody>${reqs.map(r => `<tr><td>${esc(new Date(r.created_at).toLocaleString())}</td><td>${esc(r.name)}</td><td><a href="https://wa.me/91${esc(r.phone)}" target="_blank" rel="noopener">+91 ${esc(fmtPhone(r.phone))}</a></td><td>${esc(r.wedding_date || '')}</td><td>${esc(r.message)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">No requests yet.</p>'}</section>
       <section><h2>Media deletion</h2><p class="mute">Photos, videos, Mahal photos and music clips are deleted at 00:00 on the third day after each wedding, in the wedding's time zone. The job runs every hour. Text and replies are kept.</p>
       <div class="kpis">${[[c.active || 0, 'files active'], [st.due_now || 0, 'due now'], [c.deleted || 0, 'deleted'], [c.failed || 0, 'failed']].map(([n, l]) => `<div class="kpi"><b>${n}</b>${l}</div>`).join('')}</div>
       <p>Next deletion due: <b>${esc(when(st.next_due))}</b></p>
@@ -1137,17 +1223,94 @@ async function loadGuestLink() {
   return true;
 }
 
-const VIEWS = ['home', 'templates', 'create', 'invite', 'dashboard', 'privacy', 'admin', 'review'];
+/* ---------------- ACCOUNT: name and mobile number, then Google ---------------- */
+const ACC_KEY = 'invitereel.account';
+const account = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)); } catch (e) { return null; } };
+const hasAccount = () => window.BE && BE.ready ? !!BE.user : !!account();
+// Indian mobile numbers: 10 digits starting 6 to 9; refuses repeated, sequential and patterned fillers
+function checkPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2); else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  if (d.length !== 10) return { err: 'Enter your 10-digit mobile number.' };
+  if (!/^[6-9]/.test(d)) return { err: 'Indian mobile numbers start with 6, 7, 8 or 9.' };
+  const uniq = new Set(d).size;
+  if (uniq <= 2) return { err: 'That does not look like a real mobile number.' };
+  if ('01234567890123456789'.includes(d) || '98765432109876543210'.includes(d)) return { err: 'That does not look like a real mobile number.' };
+  if (/^(\d{2,5})\1+$/.test(d) || /(\d)\1{6,}/.test(d)) return { err: 'That does not look like a real mobile number.' };
+  return { phone: d };
+}
+const fmtPhone = d => d ? d.slice(0, 5) + ' ' + d.slice(5) : '';
+const phoneMask = el => el.addEventListener('input', () => { const d = el.value.replace(/\D/g, '').slice(0, 10); el.value = d.length > 5 ? d.slice(0, 5) + ' ' + d.slice(5) : d; });
+phoneMask($('#auPhone')); phoneMask($('#cuPhone'));
+function renderSignup() {
+  const a = account() || {};
+  if (!$('#auName').value) $('#auName').value = a.name || '';
+  if (!$('#auPhone').value && a.phone) $('#auPhone').value = fmtPhone(a.phone);
+  const live = window.BE && BE.ready;
+  $('#authForm .gbtn span').textContent = live ? 'Continue with Google' : 'Continue';
+  $('#authForm .gbtn svg').style.display = live ? '' : 'none';
+  $('#auNote').textContent = live ? 'Next, choose your Google account. We never post anything for you.' : 'Google sign-in is being switched on. Until then, your details and your invitation are kept on this device only.';
+  if (window.BE && BE.authError) $('#auNote').textContent = BE.authError;
+}
+$('#authForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#auName').value.trim().replace(/\s+/g, ' '), ph = checkPhone($('#auPhone').value), ok = $('#auOk').checked;
+  $('#auNameErr').hidden = name.length >= 2 && /[a-zऀ-෿]/i.test(name); $('#auPhoneErr').hidden = !ph.err; $('#auPhoneErr').textContent = ph.err || ''; $('#auOkErr').hidden = ok;
+  if (!$('#auNameErr').hidden || ph.err || !ok) { ($('#authForm .err:not([hidden])')?.previousElementSibling || $('#auName')).focus?.(); return; }
+  const acc = { name, phone: ph.phone, at: Date.now() };
+  localStorage.setItem(ACC_KEY, JSON.stringify(acc)); S.privacyOk = true;
+  const back = sessionStorage.getItem('invitereel.after') || '#create'; sessionStorage.removeItem('invitereel.after');
+  if (window.BE && BE.ready) { localStorage.setItem('invitereel.pendingDetails', JSON.stringify(acc)); BE.signIn(back); return; }
+  if (!S.bride || S.sample) { /* keep the sample so they can see how it looks */ }
+  toast('Welcome, ' + name.split(' ')[0]); location.hash = back.slice(1);
+});
+
+/* ---------------- CUSTOM DESIGN REQUEST (₹299) ---------------- */
+$('#customForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#cuName').value.trim(), ph = checkPhone($('#cuPhone').value), msg = $('#cuMsg').value.trim(), date = $('#cuDate').value;
+  const err = name.length < 2 ? 'Please enter your name.' : ph.err ? ph.err : msg.length < 5 ? 'Please tell us a little about the design you want.' : '';
+  $('#cuErr').hidden = !err; $('#cuErr').textContent = err; if (err) return;
+  const C0 = window.IR_CONFIG || {};
+  try {
+    if (window.BE && BE.ready) { await BE.submitCustom({ name, phone: ph.phone, date, msg, tpl: S.tpl }); $('#cuNote').textContent = 'Thank you! Your request is in. We will message you on WhatsApp soon.'; $('#customForm').reset(); return; }
+    const to = String(C0.adminWhatsApp || '').replace(/\D/g, '');
+    if (to) { window.open(`https://wa.me/${to.length === 10 ? '91' + to : to}?text=${encodeURIComponent(`Custom design request (₹299)\nName: ${name}\nMobile: +91 ${fmtPhone(ph.phone)}${date ? `\nWedding date: ${date}` : ''}\nTemplate I like: ${byId(S.tpl).name}\nWhat I would like: ${msg}`)}`, '_blank'); $('#cuNote').textContent = 'WhatsApp opened with your request. Press send there, and we will get back to you.'; return; }
+    $('#cuErr').hidden = false; $('#cuErr').textContent = 'Requests open soon. Please try again later.';
+  } catch (err2) { $('#cuErr').hidden = false; $('#cuErr').textContent = err2.message; }
+});
+function renderCustom() { const a = account(); if (a) { if (!$('#cuName').value) $('#cuName').value = a.name; if (!$('#cuPhone').value) $('#cuPhone').value = fmtPhone(a.phone); } }
+
+/* ---------------- HOME: gallery strip, section index, phone menu ---------------- */
+function renderHomeGallery() {
+  const g = $('#hgal'); if (g.dataset.built) return;
+  const pick = ['gopuram', 'chibi', 'kerala', 'mysore', 'polaroid', 'trailer', 'telugu', 'golden'].filter(id => T.find(t => t.id === id));
+  g.innerHTML = pick.map(id => { const t = byId(id); return `<button type="button" class="hcard" data-tpl="${t.id}"><div class="phone">${miniHTML(t)}</div><b>${esc(t.name)}</b><small>${esc(GROUPS[t.group])}</small></button>`; }).join('');
+  $$('.phone', g).forEach(p => pauseObs.observe(p)); g.dataset.built = 1;
+}
+$('#hgal').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) openPreview(b.dataset.tpl); });
+$('#hidx').addEventListener('click', e => { const a = e.target.closest('a[href^="#h-"]'); if (!a) return; e.preventDefault(); const t = document.getElementById(a.getAttribute('href').slice(1)); const y = t.getBoundingClientRect().top + scrollY - ($('nav.top').offsetHeight + $('#hidx').offsetHeight + 6); window.scrollTo({ top: y, behavior: 'smooth' }); });
+const hObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) $$('#hidx a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-45% 0px -50% 0px' }) : null;
+$$('#home .hsec').forEach(sct => hObs && hObs.observe(sct));
+addEventListener('scroll', () => { document.body.classList.toggle('scrolled', scrollY > 40); }, { passive: true });
+$('#menuBtn').addEventListener('click', () => { const open = !document.body.classList.contains('menu-open'); document.body.classList.toggle('menu-open', open); $('#menuBtn').setAttribute('aria-expanded', open); });
+$('#navLinks').addEventListener('click', e => { if (e.target.closest('a')) { document.body.classList.remove('menu-open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); } });
+
+const VIEWS = ['home', 'templates', 'create', 'invite', 'dashboard', 'privacy', 'admin', 'review', 'signup', 'custom'];
 function route() {
-  const v = GUESTLINK ? 'invite' : VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
-  const gated = window.BE && BE.ready && !BE.user && ['create', 'dashboard', 'admin', 'review'].includes(v);
+  let v = GUESTLINK ? 'invite' : VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  if (!GUESTLINK && ['create', 'dashboard'].includes(v) && !hasAccount()) { sessionStorage.setItem('invitereel.after', '#' + v); history.replaceState(null, '', '#signup'); v = 'signup'; }
+  if (location.hash.startsWith('#h-')) return;
+  const gated = window.BE && BE.ready && !BE.user && ['admin', 'review'].includes(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.id === v));
   $$('nav.top .links a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v) || a.removeAttribute('aria-current'));
   $$('nav.top .links a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.body.classList.toggle('guest-mode', v === 'invite');
   [heroFilm, prevFilm, gFilm].forEach(f => f?.destroy());
   if (v !== 'invite' && v !== 'create') Audio.stop();
-  if (v === 'home') renderHome();
+  if (v === 'home') { renderHome(); renderHomeGallery(); }
+  if (v === 'signup') renderSignup();
+  if (v === 'custom') renderCustom();
   if (v === 'templates') renderTemplates();
   $$('.view.gated').forEach(x => { x.classList.remove('gated'); x.querySelector('.gate-wrap')?.remove(); });
   if (gated) { showGate(v); } else if (v === 'create') renderBuilder();
@@ -1161,13 +1324,17 @@ function route() {
 }
 addEventListener('hashchange', route);
 $('#fab').addEventListener('click', () => openPreview(S.tpl));
-$('#guestPreviewBtn').addEventListener('click', () => { location.hash = 'invite'; });
 (async () => {
   document.body.classList.toggle('guest-link', GUESTLINK);
+  if (EMBED) {
+    for (const [id, du] of Object.entries(EMBED.media || {})) { try { REMOTE.set(id, URL.createObjectURL(await (await fetch(du)).blob())); } catch (e) { } }
+    S = Object.assign(sample(), EMBED.S, { rsvps: [], wishes: [], sample: false }); migrate(); route(); return;
+  }
   if (GUESTLINK) { if (await loadGuestLink()) route(); return; }
   if (window.BE && BE.ready) {
     await BE.init();
     if (BE.user) {
+      const pd = localStorage.getItem('invitereel.pendingDetails'); if (pd) { try { const d = JSON.parse(pd); await BE.saveDetails(d.name, d.phone); localStorage.removeItem('invitereel.pendingDetails'); } catch (e) { toast('Could not save your mobile number: ' + e.message); } }
       try {
         if (!BE.invId) { const mine = await BE.myInvitations(); if (mine.length) BE.invId = mine[0].id; }
         if (BE.invId) { const d = await BE.loadInvitation(BE.invId); S = Object.assign(sample(), d, { rsvps: [], wishes: [], sample: false }); migrate(); localStorage.setItem(KEY, JSON.stringify(S)); }

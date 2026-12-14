@@ -24,8 +24,10 @@ create table if not exists profiles (
   email text,
   name text,
   role text not null default 'user' check (role in ('user', 'reviewer', 'admin')),
+  phone text check (phone ~ '^[6-9][0-9]{9}$'),
   created_at timestamptz not null default now()
 );
+alter table profiles add column if not exists phone text check (phone ~ '^[6-9][0-9]{9}$');
 alter table profiles enable row level security;
 
 create or replace function my_role() returns text
@@ -235,12 +237,56 @@ begin
   limit 500;
 end $$;
 
--- ---------------------------------------------------------------- main admin
-create or replace function admin_users() returns table (id uuid, email text, name text, role text, created_at timestamptz, invitations bigint)
+-- ---------------------------------------------------------------- name and mobile number typed at sign-up
+create or replace function phone_ok(p text) returns boolean language sql immutable as $$
+  select p ~ '^[6-9][0-9]{9}$'
+     and (select count(distinct c) from regexp_split_to_table(p, '') c) > 2
+     and position(p in '01234567890123456789') = 0 and position(p in '98765432109876543210') = 0
+     and p !~ '^([0-9]{2,5})\1+$' and p !~ '([0-9])\1{6,}'
+$$;
+create or replace function set_my_details(p_name text, p_phone text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if char_length(btrim(coalesce(p_name, ''))) < 2 then raise exception 'Please enter your name'; end if;
+  if not phone_ok(p_phone) then raise exception 'Please enter a real 10-digit mobile number'; end if;
+  update profiles set name = btrim(p_name), phone = p_phone where id = auth.uid();
+end $$;
+
+-- ---------------------------------------------------------------- custom design requests (₹299)
+create table if not exists custom_requests (
+  id bigserial primary key,
+  name text not null check (char_length(btrim(name)) between 2 and 60),
+  phone text not null check (phone ~ '^[6-9][0-9]{9}$'),
+  wedding_date date,
+  template text,
+  message text not null check (char_length(btrim(message)) between 5 and 800),
+  user_id uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+alter table custom_requests enable row level security;
+revoke all on custom_requests from anon, authenticated;
+create or replace function submit_custom_request(p_name text, p_phone text, p_date date, p_message text, p_template text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not phone_ok(p_phone) then raise exception 'Please enter a real 10-digit mobile number'; end if;
+  if (select count(*) from custom_requests where phone = p_phone and created_at > now() - interval '1 day') >= 3 then raise exception 'We already have your request. We will get back to you soon.'; end if;
+  insert into custom_requests (name, phone, wedding_date, message, template, user_id) values (btrim(p_name), p_phone, p_date, btrim(p_message), p_template, auth.uid());
+end $$;
+create or replace function admin_custom_requests() returns setof custom_requests
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
-  return query select p.id, p.email, p.name, p.role, p.created_at, (select count(*) from invitations i where i.owner = p.id)
+  return query select * from custom_requests order by created_at desc limit 500;
+end $$;
+
+-- ---------------------------------------------------------------- main admin
+drop function if exists admin_users();
+create or replace function admin_users() returns table (id uuid, email text, name text, phone text, role text, created_at timestamptz, invitations bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not allowed' using errcode = '42501'; end if;
+  return query select p.id, p.email, p.name, p.phone, p.role, p.created_at, (select count(*) from invitations i where i.owner = p.id)
   from profiles p order by p.created_at desc;
 end $$;
 
@@ -303,7 +349,9 @@ revoke all on function claim_due_media(int), finish_media(uuid, boolean, text, t
 grant execute on function claim_due_media(int), finish_media(uuid, boolean, text, text) to service_role;
 revoke all on function review_invitations(text), admin_users(), set_role(uuid, text), admin_deletion_status(), admin_retry_failed() from public, anon;
 grant execute on function review_invitations(text), admin_users(), set_role(uuid, text), admin_deletion_status(), admin_retry_failed() to authenticated;
-grant execute on function get_invitation(text), submit_rsvp(text, text, text, jsonb, int, text, text), post_wish(text, text, text) to anon, authenticated;
+grant execute on function get_invitation(text), submit_rsvp(text, text, text, jsonb, int, text, text), post_wish(text, text, text), submit_custom_request(text, text, date, text, text) to anon, authenticated;
+revoke all on function set_my_details(text, text), admin_custom_requests() from public, anon;
+grant execute on function set_my_details(text, text), admin_custom_requests() to authenticated;
 revoke all on media, deletion_runs from anon;
 revoke insert, update, delete on media, deletion_runs from authenticated;
 revoke all on rsvps, wishes from anon;

@@ -3,5 +3,6 @@
 window.IR_CONFIG = {
   supabaseUrl: '',      // e.g. https://abcdefgh.supabase.co
   supabaseAnonKey: '',  // Supabase > Project settings > API > anon public key (safe to publish; the database rules protect data)
-  mediaUrl: ''          // e.g. https://invitereel-media.<your-subdomain>.workers.dev
+  mediaUrl: '',         // e.g. https://invitereel-media.<your-subdomain>.workers.dev
+  adminWhatsApp: ''     // your WhatsApp number: custom design requests (₹299) open a chat to it while the server is not connected
 };

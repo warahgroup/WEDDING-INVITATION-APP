@@ -38,6 +38,7 @@ Edit `web/js/config.js`:
 window.IR_CONFIG = { supabaseUrl: 'https://YOUR-PROJECT.supabase.co', supabaseAnonKey: 'ANON KEY', mediaUrl: 'https://invitereel-media.<you>.workers.dev' };
 ```
 The anon key is meant to be public; the database rules protect the data.
+Also set `adminWhatsApp` (your number) so custom design requests (₹299) can reach you before the server is connected; once it is, requests are listed on the Admin page.
 
 ## 5. Host the app (already done: GitHub Pages from the gh-pages branch; after editing config.js, update that branch)
 Cloudflare Pages > Create > Upload assets > upload the `web` folder. Open it, sign in with Google, then run the admin SQL from step 1.

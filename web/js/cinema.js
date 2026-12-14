@@ -74,6 +74,22 @@
         await wait(700); await holeOut(op, '.hole', 16, 1400); op.style.opacity = 0;
       }
     },
+    mandala: {
+      name: 'Gold line mandala and silk panels',
+      html: ctx => {
+        const R = (n, r1, r2, k) => Array.from({ length: n }, (_, i) => { const a = i * 360 / n; return `<path pathLength="1" d="M180 ${320 - r1} C ${180 + k} ${320 - (r1 + r2) / 2} ${180 + k} ${320 - (r1 + r2) / 2} 180 ${320 - r2} C ${180 - k} ${320 - (r1 + r2) / 2} ${180 - k} ${320 - (r1 + r2) / 2} 180 ${320 - r1}Z" transform="rotate(${a} 180 320)"/>`; }).join('');
+        const ring = r => `<circle pathLength="1" cx="180" cy="320" r="${r}"/>`;
+        return `<div class="sp l"></div><div class="sp r"></div>${H.sv('0 0 360 640', `<g class="mdl" fill="none" stroke="var(--t-acc)" stroke-width=".7">${ring(30)}${ring(34)}${R(12, 36, 86, 16)}${ring(92)}${R(24, 96, 128, 7)}${ring(134)}${ring(138)}${R(36, 142, 160, 4)}</g>`, 'op-mdl', 'xMidYMid meet')}<div class="op-mono">${mono(ctx)}</div><small class="op-sub">${esc(ctx.together)}</small>${tapUI(ctx)}`;
+      },
+      run: async (op) => {
+        an(op.querySelector('.op-mono'), [{ opacity: 1 }, { opacity: 0, letterSpacing: '.3em' }], 700);
+        an(op.querySelector('.op-sub'), [{ opacity: 1 }, { opacity: 0 }], 500);
+        an(op.querySelector('.op-mdl'), [{ transform: 'scale(1) rotate(0)', opacity: 1 }, { transform: 'scale(2.8) rotate(24deg)', opacity: 0 }], { duration: 1900, easing: 'cubic-bezier(.6,0,.3,1)' });
+        const e = { duration: 1900, delay: 300, easing: 'cubic-bezier(.7,0,.25,1)' };
+        await Promise.all([an(op.querySelector(".sp.l"), [{ transform: 'translateX(0)' }, { transform: 'translateX(-102%)' }], e), an(op.querySelector(".sp.r"), [{ transform: 'translateX(0)' }, { transform: 'translateX(102%)' }], e)]);
+        await fadeOut(op, 300);
+      }
+    },
     jharokha: {
       name: 'Camera zoom through a palace window',
       html: ctx => `${H.sv('0 0 360 640', `<path fill-rule="evenodd" d="M0 0H360V640H0Z M110 470 V300 Q110 250 140 236 Q150 200 180 190 Q210 200 220 236 Q250 250 250 300 V470Z" fill="#9e2a2b"/><path d="M110 470 V300 Q110 250 140 236 Q150 200 180 190 Q210 200 220 236 Q250 250 250 300 V470Z" fill="none" stroke="var(--t-acc2)" stroke-width="6"/><path d="M96 486 V296 Q96 240 130 226 Q144 180 180 172 Q216 180 230 226 Q264 240 264 296 V486Z" fill="none" stroke="var(--t-acc2)" stroke-width="2"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${40 + i * 56}" cy="80" r="16" fill="none" stroke="var(--t-acc2)" stroke-width="2"/><circle cx="${40 + i * 56}" cy="580" r="16" fill="none" stroke="var(--t-acc2)" stroke-width="2"/>`).join('')}<path d="M90 486 H270 V500 H90Z" fill="var(--t-acc2)"/>${H.lantern(60, 200, '#e09f3e', 60)}${H.lantern(300, 200, '#e09f3e', 60, -.5)}`, 'op-svg')}${tapUI(ctx)}`,
@@ -91,7 +107,7 @@
     },
     scroll: {
       name: 'Royal scroll unrolling',
-      html: ctx => `<div class="scr"><div class="scr-paper"><small>${esc(ctx.together)}</small><b>${esc(ctx.n1)} &amp; ${esc(ctx.n2)}</b><small>${esc(ctx.date)}</small></div><i class="roll t"></i><i class="roll b"></i></div>${tapUI(ctx)}`,
+      html: ctx => `<div class="scr"><div class="scr-paper"><small>${esc(ctx.together)}</small><b>${esc(ctx.n1)} &amp; ${esc(ctx.n2)}</b><small>${esc(ctx.inv)}</small></div><i class="roll t"></i><i class="roll b"></i></div>${tapUI(ctx)}`,
       run: async (op) => {
         const p = op.querySelector('.scr-paper');
         await Promise.all([an(p, [{ clipPath: 'inset(48% 0 48% 0)' }, { clipPath: 'inset(0 0 0 0)' }], 1400), an(op.querySelector('.roll.t'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-24cqh)' }], 1400), an(op.querySelector('.roll.b'), [{ transform: 'translateY(0)' }, { transform: 'translateY(24cqh)' }], 1400)]);
@@ -101,7 +117,7 @@
     },
     book: {
       name: 'Storybook opening',
-      html: ctx => `<div class="book"><div class="pg p3"><em>Chapter one</em><b>${esc(ctx.together)}</b><small>${esc(ctx.date)}</small><span>❦</span></div><div class="pg p2"></div><div class="pg p1"></div><div class="cover"><small>Once upon a time</small><b>${esc(ctx.n1)}<br><i>&amp;</i><br>${esc(ctx.n2)}</b><span>✦</span></div></div>${tapUI(ctx)}`,
+      html: ctx => `<div class="book"><div class="pg p3"><em>Chapter one</em><b>${esc(ctx.together)}</b><small>${esc(ctx.inv)}</small><span>❦</span></div><div class="pg p2"></div><div class="pg p1"></div><div class="cover"><small>Once upon a time</small><b>${esc(ctx.n1)}<br><i>&amp;</i><br>${esc(ctx.n2)}</b><span>✦</span></div></div>${tapUI(ctx)}`,
       run: async (op) => {
         const e = { duration: 1300, easing: 'cubic-bezier(.6,0,.3,1)' };
         await an(op.querySelector('.cover'), [{ transform: 'rotateY(0)' }, { transform: 'rotateY(-165deg)' }], e);
