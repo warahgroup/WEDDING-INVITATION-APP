@@ -522,7 +522,7 @@
   }
 
   /* ================= PHOTO LAYOUTS ================= */
-  const LAYOUTS = { cinema: 'Full-screen cinematic', frame3d: '3D rotating frame', polaroid: 'Polaroid gallery', arch: 'Arch frames', circle: 'Circular floral frame', filmstrip: 'Film strip', magazine: 'Magazine spread', floating: 'Floating cards', split: 'Split screen' };
+  const LAYOUTS = { cinema: 'Full-screen cinematic', frame3d: '3D rotating frame', polaroid: 'Polaroid gallery', arch: 'Three arches side by side', cascade: 'Cascading frames', ovals: 'Oval cameos', fan: 'Fanned cards', collage: 'Collage', reel: 'Scrolling reel', circle: 'Circular floral frame', filmstrip: 'Film strip', magazine: 'Magazine spread', floating: 'Floating cards', split: 'Split screen' };
   const FRAMES = { auto: 'Template default', none: 'No frame', gold: 'Gold ornate', temple: 'Temple border', white: 'White mat', wreath: 'Flower wreath', polaroid: 'Polaroid', film: 'Film', sticker: 'Sticker', tape: 'Taped', mirror: 'Mirror-work', henna: 'Henna', arabesque: 'Arabesque', stitch: 'Phulkari stitch', jharokha: 'Jharokha', alpana: 'Alpana', postcard: 'Postcard', moon: 'Moon glow' };
   const MTR = { auto: 'Template default', kenburns: 'Slow zoom (Ken Burns)', zoomblur: 'Zoom and blur', slide: 'Slide', flip: '3D flip', dissolve: 'Dissolve' };
   const ASPECT = { auto: 'Fit the layout', '4:5': 'Portrait 4:5', '3:4': 'Portrait 3:4', '1:1': 'Square', '16:9': 'Wide 16:9', '9:16': 'Tall 9:16' };
@@ -535,8 +535,9 @@
     const n = items.length;
     switch (id) {
       case 'frame3d': return `<div class="ly-frame3d"><div class="f3d" style="${ar}"><div class="fr fr-${o.frame}">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}${cap(m)}</div>`).join('')}</div><div class="refl"></div></div></div>`;
-      case 'polaroid': return `<div class="ly-polaroid">${items.map((m, i) => `<figure class="pola-card" data-k="${i}" style="--r:${((i * 37) % 17) - 8}deg;--x:${((i * 53) % 30) - 15}%;--y:${((i * 29) % 20) - 10}%"><div class="pp" style="${ar}">${pic(m)}</div><figcaption>${esc(m.cap || o.names)}</figcaption></figure>`).join('')}</div>`;
-      case 'arch': return `<div class="ly-arch fr-${o.frame}">${[0, 1, 2].map(s => `<div class="archw a${s}" style="${s === 0 ? ar : ''}">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}</div>`).join('')}</div>`).join('')}<div class="arch-cap"></div></div>`;
+      case 'polaroid': { const P3 = [[-15, -50, -6], [15, 0, 5], [-11, 50, -3]]; return `<div class="ly-polaroid ${n <= 3 ? 'p3set' : ''}">${items.map((m, i) => `<figure class="pola-card" data-k="${i}" style="${n <= 3 ? `--r:${P3[i][2]}deg;--x:${P3[i][0]}cqw;--y:${P3[i][1]}cqw` : `--r:${((i * 37) % 17) - 8}deg;--x:${((i * 53) % 30) - 15}%;--y:${((i * 29) % 20) - 10}%`}"><div class="pp" style="${ar}">${pic(m)}</div><figcaption>${esc(m.cap || o.names)}</figcaption></figure>`).join('')}</div>`; }
+      case 'arch': case 'cascade': case 'ovals': case 'fan': case 'collage': { if (n === 1) return photoLayout('frame3d', items, o); const t3 = items.slice(0, 3); return `<div class="ly3 ly3-${id} n${t3.length} fr-${o.frame}">${t3.map((m, i) => `<figure class="p3 q${i}" data-k="${i}">${pic(m, 'k3')}</figure>`).join('')}<div class="arch-cap"></div></div>`; }
+      case 'reel': { if (n === 1) return photoLayout('frame3d', items, o); const t3 = items.slice(0, 3); return `<div class="ly3 ly3-reel fr-${o.frame}"><div class="rwin"><div class="rrun">${t3.concat(t3).map(m => `<div class="rp">${pic(m)}</div>`).join('')}</div></div><div class="rdots">${t3.map((m, i) => `<i class="p3" data-k="${i}"></i>`).join('')}</div><div class="arch-cap"></div></div>`; }
       case 'circle': return `<div class="ly-circle fr-${o.frame}"><div class="ring">${H.sv('0 0 200 200', `<g transform="translate(100 100)"><g class="spin-slow">${Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 6.283; return H.flower((Math.cos(a) * 92).toFixed(1), (Math.sin(a) * 92).toFixed(1), 7, i % 2 ? 'var(--t-acc)' : 'var(--t-acc2)', '#ffd166', 5); }).join('')}</g></g>`, 'wreath')}<div class="disc">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}</div>`).join('')}</div></div><div class="orbs">${items.slice(0, 5).map((m, i) => `<div class="orb" style="--a:${i * 72}deg">${pic(m)}</div>`).join('')}</div><div class="arch-cap"></div></div>`;
       case 'filmstrip': { const strip = items.concat(items).map(m => `<div class="fs">${pic(m)}</div>`).join(''); return `<div class="ly-film"><div class="big" style="${ar}">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}${cap(m)}</div>`).join('')}</div><div class="strip"><div class="run" style="--n:${n}">${strip}</div></div></div>`; }
       case 'magazine': return `<div class="ly-mag">${Array.from({ length: Math.ceil(n / 3) }, (_, s) => `<div class="spread" data-k="${s}"><div class="m1">${items[s * 3] ? pic(items[s * 3]) : ''}</div><div class="m2">${items[s * 3 + 1] ? pic(items[s * 3 + 1]) : `<div class="mtype">${esc(o.names)}</div>`}</div><div class="m3">${items[s * 3 + 2] ? pic(items[s * 3 + 2]) : `<div class="mtype sm">${esc(o.date)}</div>`}</div><div class="mhead">${esc(o.title)}</div><div class="mcap">${esc((items[s * 3] || {}).cap || o.names)}</div></div>`).join('')}</div>`;
@@ -555,6 +556,7 @@
       if (id === 'polaroid') { root.querySelectorAll('.pola-card').forEach((c, j) => { const on = j <= i; c.classList.toggle('in', on); c.style.zIndex = j; }); return; }
       if (id === 'magazine') { root.querySelectorAll('.spread').forEach((c, j) => c.classList.toggle('in', j === i % Math.ceil(n / 3))); return; }
       if (id === 'floating') { root.querySelectorAll('.fc').forEach((c, j) => c.classList.toggle('front', j === i)); return; }
+      if (root.querySelector('.ly3')) { root.querySelectorAll('.p3').forEach((c, j) => c.classList.toggle('hi', j === i)); const cp = root.querySelector('.arch-cap'); const m = items[i % n] || {}; if (cp) { cp.textContent = m.cap || ''; cp.classList.remove('in'); void cp.offsetWidth; cp.classList.add('in'); } return; }
       const sel = '.slot';
       root.querySelectorAll('.ly-arch .archw, .ly-circle .disc, .ly-split .half, .ly-frame3d .fr, .ly-film .big, .ly-cinema').forEach((box, b) => {
         const slots = [...box.querySelectorAll(':scope > ' + sel)]; if (!slots.length) return;
@@ -564,7 +566,7 @@
       const cp = root.querySelector('.arch-cap'); if (cp) { cp.textContent = items[i].cap || ''; cp.classList.remove('in'); void cp.offsetWidth; cp.classList.add('in'); }
     };
     show(0);
-    const cap = id === 'polaroid' ? n : id === 'magazine' ? Math.ceil(n / 3) : n;
+    const cap = root.querySelector('.ly3') ? Math.min(3, n) : id === 'polaroid' ? n : id === 'magazine' ? Math.ceil(n / 3) : n;
     if (cap > 1) timer = setInterval(() => { k = (k + 1) % cap; show(k); }, id === 'magazine' ? per * 2 : id === 'polaroid' ? per * .8 : per);
     return () => clearInterval(timer);
   }

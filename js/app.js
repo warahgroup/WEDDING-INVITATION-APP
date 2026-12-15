@@ -403,7 +403,7 @@ class Film {
     const ctx = { guest: waitTap, tap: this.tr('tap'), n1: names[0], n2: names[1], i1: C.graphemes(names[0])[0] || '', i2: C.graphemes(names[1])[0] || '', together: this.tr('together'), date: '', inv: this.lang === 'en' ? 'Wedding invitation' : this.tr('together'), studio: this.lang === 'en' ? 'Two families present' : this.tr('together'), uid: this.uid, burst: (x, y, n) => this.fx && this.fx.burst(x, y, n, (this.lk.w.tap || 'gold')) };
     const op = document.createElement('div'); op.className = 'op op-' + id; op.innerHTML = O.html(ctx); this.film.appendChild(op); this.op = op;
     this.go(0, true);
-    const run = async () => { op.classList.add('go'); if (C.reduced()) { await C.an(op, [{ opacity: 1 }, { opacity: 0 }], 400); } else await O.run(op, ctx); op.remove(); if (this.op === op) this.op = null; if (!this.dead) this.go(0); };
+    const run = async () => { op.classList.add('go'); if (C.reduced()) { await C.an(op, [{ opacity: 1 }, { opacity: 0 }], 400); } else await O.run(op, ctx); const mine = this.op === op; op.remove(); if (mine) { this.op = null; if (!this.dead) this.go(0); } };
     if (waitTap) { this.waiting = run; }
     else { await C.wait(450); if (!this.dead) await run(); }
   }
@@ -468,7 +468,8 @@ class Film {
     this.timer = setTimeout(() => this.next(), this.left);
   }
   jump(k) {
-    if (this.waiting) { const go = this.waiting; this.waiting = null; this.started = true; if (this.o.guest) gStarted = true; if (this.o.music) Audio.play(S.music); this.op?.remove(); this.op = null; }
+    if (this.waiting) { const go = this.waiting; this.waiting = null; this.started = true; if (this.o.guest) gStarted = true; if (this.o.music) Audio.play(S.music); }
+    if (this.op) { this.op.remove(); this.op = null; }
     const ix = this.scenes ? this.scenes.findIndex(s => s.k === k) : -1; if (ix < 0) return false;
     this.go(ix); return true;
   }

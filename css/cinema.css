@@ -576,3 +576,60 @@
 @keyframes opfade{to{opacity:1}}
 .op-mandala .op-tap{background:transparent;border:1px solid color-mix(in srgb,var(--t-acc) 60%,transparent);color:var(--t-acc);animation:none;letter-spacing:.2em;text-transform:uppercase;font-size:2.7cqw}
 @media (prefers-reduced-motion:reduce){.op-mandala .mdl *{stroke-dashoffset:0}}
+/* ===== three-photo layouts: every photo on screen at once, a different arrangement per template ===== */
+.ly3{position:absolute;inset:0}
+.ly3 .p3{position:absolute;margin:0;overflow:hidden;background:var(--t-bg2);box-shadow:0 0 0 .9cqw var(--t-bg2),0 0 0 1.2cqw var(--t-acc),0 18px 34px -16px #0009;transition:transform 1.2s cubic-bezier(.2,.8,.2,1),filter 1.2s,box-shadow 1.2s;filter:saturate(.92)}
+.ly3 .p3.hi{filter:none;z-index:4}
+.ly3.fr-white .p3,.ly3.fr-polaroid .p3{box-shadow:0 0 0 1.8cqw #fff,0 0 0 2cqw #0001,0 18px 34px -16px #0008}
+.ly3.fr-temple .p3{box-shadow:0 0 0 1.2cqw var(--t-acc2),0 0 0 1.9cqw var(--t-acc),0 18px 34px -16px #000c}
+.ly3 .pic{background:none}
+.ly3 .pic img:not(.bgblur){animation:kb3 16s ease-in-out infinite alternate}
+.ly3 .q1 .pic img:not(.bgblur){animation-delay:-5s}.ly3 .q2 .pic img:not(.bgblur){animation-delay:-10s}
+@keyframes kb3{from{transform:scale(1.02)}to{transform:scale(1.14) translateY(-2%)}}
+.ly3 .arch-cap{bottom:5%}
+.scene.on .ly3 .p3{animation:p3in 1.3s cubic-bezier(.2,.8,.2,1) backwards}
+.scene.on .ly3 .q1{animation-delay:.25s}.scene.on .ly3 .q2{animation-delay:.5s}
+@keyframes p3in{from{opacity:0;transform:translateY(8%) scale(.94)}}
+/* 1. three arches side by side, centre one raised */
+.ly3-arch .p3{width:29%;height:50%;top:24%;border-radius:50% 50% 1cqw 1cqw/24% 24% 1cqw 1cqw}
+.ly3-arch .q0{left:3.5%}.ly3-arch .q1{left:35.5%;top:15%;height:58%}.ly3-arch .q2{left:67.5%}
+.scene.on .ly3-arch .p3{animation-name:archrise}
+@keyframes archrise{from{clip-path:inset(100% 0 0 0);transform:translateY(6%)}to{clip-path:inset(0)}}
+.ly3-arch .p3.hi{transform:translateY(-2%)}
+/* 2. cascading portrait frames, top left to bottom right */
+.ly3-cascade .p3{width:46%;height:32%}
+.ly3-cascade .q0{left:6%;top:9%}.ly3-cascade .q1{left:27%;top:31%}.ly3-cascade .q2{left:48%;top:53%}
+.scene.on .ly3-cascade .p3{animation-name:cascin}
+@keyframes cascin{from{opacity:0;transform:translate(-14%,-6%)}}
+.ly3-cascade .p3.hi{transform:scale(1.05)}
+/* 3. oval cameos in a gentle zigzag */
+.ly3-ovals .p3{width:50%;height:30%;border-radius:50%}
+.ly3-ovals .q0{left:6%;top:9%}.ly3-ovals .q1{left:44%;top:33%}.ly3-ovals .q2{left:6%;top:57%}
+.ly3-ovals .p3.hi{transform:scale(1.06)}
+/* 4. fanned cards, like a hand of keepsakes */
+.ly3-fan .p3{width:44%;height:36%;left:28%;top:22%;transform-origin:50% 130%}
+.ly3-fan .q0{transform:rotate(-13deg) translateX(-4%)}.ly3-fan .q1{transform:rotate(0)}.ly3-fan .q2{transform:rotate(13deg) translateX(4%)}
+.ly3-fan .q1{z-index:2}
+.scene.on .ly3-fan .p3{animation-name:fanin}
+@keyframes fanin{from{opacity:0;transform:rotate(0) translateY(12%)}}
+.ly3-fan .q0.hi{transform:rotate(-12deg) translate(-8%,-5%)}.ly3-fan .q1.hi{transform:translateY(-5%)}.ly3-fan .q2.hi{transform:rotate(12deg) translate(8%,-5%)}
+/* 5. collage with slight tilts */
+.ly3-collage .q0{left:6%;top:9%;width:56%;height:40%;transform:rotate(-2.5deg)}
+.ly3-collage .q1{left:52%;top:33%;width:42%;height:28%;transform:rotate(3deg)}
+.ly3-collage .q2{left:12%;top:55%;width:50%;height:29%;transform:rotate(-1deg)}
+.ly3-collage .p3.hi{transform:rotate(0) scale(1.04)}
+/* 6. scrolling reel in a tall window */
+.ly3-reel .rwin{position:absolute;left:14%;right:14%;top:10%;height:70%;overflow:hidden;border-radius:40cqw 40cqw 1.5cqw 1.5cqw;box-shadow:0 0 0 1cqw var(--t-bg2),0 0 0 1.4cqw var(--t-acc),0 24px 40px -18px #000b}
+.ly3-reel .rrun{position:absolute;left:0;right:0;top:0;animation:reelup 24s linear infinite}
+.ly3-reel .rp{position:relative;height:calc(70cqh * 1);aspect-ratio:auto;width:100%;margin-bottom:2cqw}
+.ly3-reel .rp .pic{position:absolute;inset:0}
+@keyframes reelup{to{transform:translateY(-50%)}}
+.ly3-reel .rdots{position:absolute;left:0;right:0;top:83%;display:flex;justify-content:center;gap:2.4cqw}
+.ly3-reel .rdots .p3{position:static;width:2cqw;height:2cqw;border-radius:50%;background:var(--t-acc);opacity:.35;box-shadow:none;animation:none!important}
+.ly3-reel .rdots .p3.hi{opacity:1}
+.ly3-reel .arch-cap{bottom:6%}
+.ly-polaroid.p3set .pola-card{width:46cqw;padding:2.4cqw 2.4cqw 9cqw}.ly-polaroid.p3set figcaption{font-size:4.2cqw;bottom:2.2cqw}
+.ly3-arch.n2 .q0{left:13%;width:35%;top:22%;height:52%}.ly3-arch.n2 .q1{left:52%;width:35%;top:22%;height:52%}
+.ly3-fan.n2 .q0{transform:rotate(-8deg) translateX(-16%)}.ly3-fan.n2 .q1{transform:rotate(8deg) translateX(16%)}
+.ly3-fan.n2 .q0.hi{transform:rotate(-6deg) translate(-16%,-4%)}.ly3-fan.n2 .q1.hi{transform:rotate(6deg) translate(16%,-4%)}
+.ly3-collage.n2 .q1{top:44%;height:34%}.ly3-cascade.n2 .q1{left:40%;top:42%}
