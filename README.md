@@ -1,4 +1,4 @@
-# InviteReel: cinematic wedding invitations
+# MotionInvite: cinematic wedding invitations
 
 Live preview: https://warahgroup.github.io/WEDDING-INVITATION-APP/ (Preview mode until the server is connected: see [GO-LIVE.md](GO-LIVE.md)).
 
@@ -7,7 +7,7 @@ Live preview: https://warahgroup.github.io/WEDDING-INVITATION-APP/ (Preview mode
 
 ---
 
-# InviteReel: free animated wedding invitations
+# MotionInvite: free animated wedding invitations
 
 A free invitation maker with 25 film-style templates (7 cute, 12 temple and traditional, 5 aesthetic, 1 movie trailer), photo and video uploads that delete themselves 3 days after the wedding, a 30-second music loop picker, 12 languages (English, Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia, Urdu), Google Maps for every venue, and a guest checklist of which functions they will attend.
 
@@ -41,7 +41,7 @@ Open `web/index.html` through any static server (`npx http-server web`). Everyth
 ## Go live for free (about 30 minutes)
 
 1. **Supabase** (free plan): create a project, open the SQL editor and run `backend/supabase/schema.sql`. Turn on Phone (OTP) and Google sign-in under Authentication.
-2. **Cloudflare R2** (10 GB free, no egress fees): create a bucket named `invitereel-media`.
+2. **Cloudflare R2** (10 GB free, no egress fees): create a bucket named `motioninvite-media`.
 3. **Worker**: in `backend/worker`, set `APP_ORIGIN` and `SUPABASE_URL` in `wrangler.toml`, then run `npx wrangler secret put SUPABASE_SERVICE_KEY`, `npx wrangler secret put SUPABASE_ANON_KEY` and `npx wrangler deploy`. The cron trigger deletes media every night.
 4. **Web app**: deploy `web/` to Cloudflare Pages or Vercel (free). Point the app's save, upload and RSVP calls at Supabase and the Worker (the next build step: swap the `S`/`DB` local storage layer in `app.js` for Supabase calls and `fetch('/upload')`).
 

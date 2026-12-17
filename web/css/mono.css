@@ -1,4 +1,4 @@
-/* InviteReel site theme: quiet white and black, fine lines, no hover motion.
+/* MotionInvite site theme: quiet white and black, fine lines, no hover motion.
    (The invitations themselves keep their own colours.) */
 :root,:root[data-theme]{color-scheme:light;--bg:#fbfaf7;--bg2:#f2f0eb;--card:#ffffff;--ink:#121212;--mute:#6d6a64;--brand:#121212;--gold:#a88a5a;--line:#e4e1da;--shadow:0 24px 50px -30px #0003}
 body{background:var(--bg);color:var(--ink);letter-spacing:.005em}
@@ -200,3 +200,7 @@ body.guest-link footer,body.guest-link #bgfx{display:none}
 .faq summary::after{content:'+';float:right;font-weight:400}
 .faq details[open] summary::after{content:'–'}
 .faq p{margin:10px 0 0;color:#444}
+/* MotionInvite logo */
+nav.top .logo svg{width:34px;height:34px}
+nav.top .logo .wordmark{font:500 25px "Cormorant Garamond",serif;letter-spacing:.03em}
+nav.top .logo .wordmark i{font-style:italic;font-weight:500}

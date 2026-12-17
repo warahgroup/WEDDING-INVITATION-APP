@@ -1,4 +1,4 @@
-# InviteReel: going live (Google sign-in, roles, guest links, media deletion)
+# MotionInvite: going live (Google sign-in, roles, guest links, media deletion)
 
 Everything below is free-tier. Without these steps the app runs in **Preview mode**: it works on one device, with no sign-in, no sharing and no server. Nothing is faked: the sign-in button and guest links only appear once the server is connected.
 
@@ -24,18 +24,18 @@ Everything below is free-tier. Without these steps the app runs in **Preview mod
 ```
 cd backend/worker
 npx wrangler login
-npx wrangler r2 bucket create invitereel-media
+npx wrangler r2 bucket create motioninvite-media
 # edit wrangler.toml: APP_ORIGIN = "https://warahgroup.github.io", SUPABASE_URL = your project URL
 npx wrangler secret put SUPABASE_SERVICE_KEY   # paste the service_role key
 npx wrangler secret put SUPABASE_ANON_KEY      # paste the anon key
 npx wrangler deploy
 ```
-Note the Worker address it prints (`https://invitereel-media.<you>.workers.dev`). The hourly cron for deletion is set in `wrangler.toml`.
+Note the Worker address it prints (`https://motioninvite-media.<you>.workers.dev`). The hourly cron for deletion is set in `wrangler.toml`.
 
 ## 4. App settings
 Edit `web/js/config.js`:
 ```
-window.IR_CONFIG = { supabaseUrl: 'https://YOUR-PROJECT.supabase.co', supabaseAnonKey: 'ANON KEY', mediaUrl: 'https://invitereel-media.<you>.workers.dev' };
+window.IR_CONFIG = { supabaseUrl: 'https://YOUR-PROJECT.supabase.co', supabaseAnonKey: 'ANON KEY', mediaUrl: 'https://motioninvite-media.<you>.workers.dev' };
 ```
 The anon key is meant to be public; the database rules protect the data.
 Also set `adminWhatsApp` (your number) so custom design requests (₹299) can reach you before the server is connected; once it is, requests are listed on the Admin page.

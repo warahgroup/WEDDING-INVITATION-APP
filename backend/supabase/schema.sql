@@ -1,4 +1,4 @@
--- InviteReel database, version 2 (Supabase free plan).
+-- MotionInvite database, version 2 (Supabase free plan).
 -- Run the whole file once in the Supabase SQL editor (Dashboard > SQL editor > New query).
 -- Safe to run on a new project. It replaces the version 1 tables (which let anyone read every invitation).
 --

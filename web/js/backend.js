@@ -1,4 +1,4 @@
-/* InviteReel server connection: Google sign-in (Supabase Auth), invitations, replies, media uploads,
+/* MotionInvite server connection: Google sign-in (Supabase Auth), invitations, replies, media uploads,
    admin and Content Review Admin pages. Talks to Supabase with plain fetch (no SDK) and to the media Worker.
    When js/config.js is empty the app runs in Preview mode: everything stays on this device and
    there is no sign-in, no sharing and no server. Nothing here pretends to work without a server. */

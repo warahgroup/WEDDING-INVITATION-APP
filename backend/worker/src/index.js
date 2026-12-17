@@ -1,4 +1,4 @@
-// InviteReel media Worker, version 2 (Cloudflare Workers + R2, free plan).
+// MotionInvite media Worker, version 2 (Cloudflare Workers + R2, free plan).
 //
 //   POST   /upload?inv=<invitation id>&kind=photo|video|mahal|music&cid=<app id>[&replace=1]
 //          The couple's Supabase access token goes in Authorization. Only the invitation's owner can upload.

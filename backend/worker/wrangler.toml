@@ -1,10 +1,10 @@
-name = "invitereel-media"
+name = "motioninvite-media"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
 [[r2_buckets]]
 binding = "MEDIA"
-bucket_name = "invitereel-media"
+bucket_name = "motioninvite-media"
 
 [triggers]
 # every hour at :05, so each wedding's files go soon after midnight in its own time zone
