@@ -163,10 +163,13 @@
         <small class="mute" id="mediaCount"></small>
         <div class="pedit" id="pEdit" hidden></div>
         <fieldset class="fs"><legend>How the photos and video are presented</legend>
+          <div class="lylabel">Collage style <small class="mute">how your 3 photos are arranged</small></div><div class="lypick" id="lyPick" role="group" aria-label="Collage style"></div>
           <div class="two"><label>Photo layout<select id="lySel"></select></label><label>Frame<select id="frSel"></select></label></div>
           <div class="two"><label>Aspect ratio<select id="arSel"></select></label><label>Photo transition<select id="mtSel"></select></label></div>
           <div class="two"><label>Seconds per photo <small id="perVal"></small><input type="range" id="perIn" min="1.6" max="6" step=".2"></label><label>Video presentation<select id="vpSel"><option value="auto">Template default</option><option value="full">Full screen cinema</option><option value="framed">Framed with border</option></select></label></div>
-          <label>Video caption <small>optional</small><input id="vcapIn" maxlength="80"></label></fieldset>
+          <label>Video caption <small>optional</small><input id="vcapIn" maxlength="80"></label>
+          <label>Quote on the video screen <small>leave empty for the template's own line</small><input id="vqIn" maxlength="120"></label>
+          <label class="chk"><input type="checkbox" id="vqOff"> Hide the quote</label></fieldset>
       </div>
       <!-- 5 music -->
       <div class="pane"><h2>Music</h2>

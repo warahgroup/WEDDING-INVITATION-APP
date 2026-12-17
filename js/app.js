@@ -292,6 +292,17 @@ const calLink = f => {
 };
 
 /* ---------------- scene catalogue ---------------- */
+/* short lines shown with the wedding video, picked per template (couples can write their own) */
+const VQ = {
+  temple: ['Blessed by the divine, bound by love, we begin our forever.', 'With the grace of God and the blessings of our elders, two lives become one.', 'Seven steps, seven promises, one life together.', 'Two families, one sacred bond, a lifetime of togetherness.', 'Under the eyes of the gods and the love of our families, we say yes.'],
+  cute: ['You and me, and a whole lot of happily ever after.', 'Two hearts, one journey, and the best is yet to come.', 'Found my favourite person. Now it is forever.', 'Our little love story is about to begin its biggest chapter.'],
+  aesthetic: ['Two hearts, one promise, a lifetime of tomorrows.', 'Some moments are meant to be shared. This is ours.', 'The beginning of our always.', 'Hand in hand, under the same sky, always.', 'Love brought us here. Your blessings will carry us forward.'],
+  church: ['What God has joined together, love will keep forever.', 'Two hearts, one faith, one promise for a lifetime.'],
+  nikah: ['Two families, one sacred bond, a lifetime of togetherness.', 'Written in the stars, sealed with love and prayers.'],
+  cinema: ['Every great story has a beginning. This is ours.', 'Coming soon to forever: our happily ever after.', 'One love story. Two families. A lifetime premiere.']
+};
+const vquoteDefault = t => { const L = VQ[t.id] || VQ[t.group] || VQ.aesthetic; let h = 0; for (const c of t.id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return L[h % L.length]; };
+const vquoteFor = t => (S.media.vquote || '').trim() || vquoteDefault(t);
 const SCN = { cover: 'Opening: bride and groom', couple: 'Bride and groom portraits', announce: 'Invitation message', photo: 'Wedding memories (photos)', video: 'Wedding video', date: 'Wedding date and announcement', schedule: 'All functions', venue: 'Mahal and location', family: 'Families', rsvp: 'RSVP checklist', end: 'Closing and replay' };
 const SDUR = { cover: 6, couple: 7, announce: 6.5, photo: 0, video: 0, date: 8.5, schedule: 0, venue: 9, family: 6.5, rsvp: 9, end: 8 };
 const SBG = { auto: 'Template world', soft: 'Soft glow behind text', glow: 'Accent glow', plain: 'Plain colour', dark: 'Darkened' };
@@ -318,7 +329,7 @@ class Film {
     const out = [];
     const cfgs = (S.scenes || DEF_SCENES.map(k => ({ k, on: true }))).filter(s => s.on !== false);
     const photoIds = usePhotos().slice(0, 3), vid = useVideo(), mahalId = useMahal();
-    const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 40, fit: m.fit, cap: m.cap } : null; }))).filter(Boolean);
+    const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 40, z: m.z || 1, fit: m.fit, cap: m.cap } : null; }))).filter(Boolean);
     const video = !this.o.mini && vid ? await mediaURL(vid) : null;
     const poster = !this.o.mini && vid ? await mediaURL(vid + '-poster') : null;
     const mahal = !this.o.mini && mahalId ? await mediaURL(mahalId) : null, mm = S.media.meta[mahalId] || {};
@@ -334,7 +345,7 @@ class Film {
       else if (k === 'couple') html = `<div class="s-pre">${esc(this.tr('invite'))}</div><div class="couple"><div class="pp">${medal(pb, g1)}<div class="who">${esc(this.tr('bride'))}</div><div class="nm ta-hand">${R(names[0], 'hand', .4)}</div>${S.brideParents ? `<div class="par">${esc(S.brideParents)}</div>` : ''}</div><div class="heart">${ICON.heart}</div><div class="pp">${medal(pg, g2)}<div class="who">${esc(this.tr('groom'))}</div><div class="nm ta-hand">${R(names[1], 'hand', .9)}</div>${S.groomParents ? `<div class="par">${esc(S.groomParents)}</div>` : ''}</div></div>${S.hashtag ? `<div class="s-small hash">${esc(S.hashtag)}</div>` : ''}`;
       else if (k === 'announce') html = `<div class="monogram">${esc(g1)}<small style="font-size:.5em;margin:0 .2em">${esc(this.tr('and'))}</small>${esc(g2)}</div><div class="s-mid ta-word">${R(this.tr('invite'), 'word', .4)}</div>${S.message ? `<div class="s-txt">${esc(S.message)}</div>` : ''}${sec(this.tr2('invite'))}`;
       else if (k === 'photo') { if (!photos.length) continue; const ly = S.media.layout && S.media.layout !== 'auto' ? S.media.layout : lk.photo; const fr = S.media.frame && S.media.frame !== 'auto' ? S.media.frame : lk.frame; extra = { photos, ly, fr }; dur = (cfg.dur ? cfg.dur * 1000 : Math.min(30000, 1800 + photos.length * (S.media.per || 2.6) * 1000 * (ly === 'magazine' ? .7 : 1))); html = `<div class="media">${C.photoLayout(ly, photos, { frame: fr, aspect: S.media.aspect, names: `${names[0]} ${this.tr('and')} ${names[1]}`, title: this.tr('gal'), date: '', video: null })}${smp(isSample(photoIds[0]))}</div>`; }
-      else if (k === 'video') { if (!video) continue; const vp = S.media.video && S.media.video !== 'auto' ? S.media.video : 'framed'; extra = { video }; dur = cfg.dur ? cfg.dur * 1000 : 12000; html = `<div class="media vmedia" data-noflip><div class="s-pre vtitle">${esc(this.tr('video') || 'Our wedding film')}</div><div class="vid ${vp}"><div class="vf"><video data-src="${video}" ${poster ? `poster="${poster}"` : ''} playsinline preload="metadata" controls controlslist="nodownload"></video><button type="button" class="vplay" data-act="vplay" aria-label="Play the wedding video"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></button><button type="button" class="vfs" data-act="vfs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>${S.media.vcap ? `<div class="vcap">${esc(S.media.vcap)}</div>` : ''}</div>${smp(isSample(vid))}${this.o.guest ? `<button type="button" class="s-link ghost vnext" data-act="next">${esc(this.tr('next') || 'Continue')}</button>` : ''}</div>`; }
+      else if (k === 'video') { if (!video) continue; const vp = S.media.video && S.media.video !== 'auto' ? S.media.video : 'framed'; extra = { video }; dur = cfg.dur ? cfg.dur * 1000 : 12000; html = `<div class="media vmedia" data-noflip><div class="s-pre vtitle">${esc(this.tr('video') || 'Our wedding film')}</div><div class="vid ${vp}"><div class="vf"><video data-src="${video}" ${poster ? `poster="${poster}"` : ''} playsinline preload="metadata" controls controlslist="nodownload"></video><button type="button" class="vplay" data-act="vplay" aria-label="Play the wedding video"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></button><button type="button" class="vfs" data-act="vfs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>${S.media.vcap ? `<div class="vcap">${esc(S.media.vcap)}</div>` : ''}</div>${S.media.vquoteOff ? '' : `<div class="vquote"><span class="vqo" aria-hidden="true">“</span><p>${esc(vquoteFor(this.t))}</p><span class="vql" aria-hidden="true"></span></div>`}${smp(isSample(vid))}${this.o.guest ? `<button type="button" class="s-link ghost vnext" data-act="next">${esc(this.tr('next') || 'Continue')}</button>` : ''}</div>`; }
       else if (k === 'date') { const wd = mf.date; html = `<div class="s-pre">${esc(this.tr('save'))}</div><div class="dnames">${esc(names[0])} <i>${esc(this.tr('and'))}</i> ${esc(names[1])}</div><div class="bigdate dreveal"><b>${esc(datePart(wd, lang, { day: 'numeric' }))}</b><span><span>${esc(datePart(wd, lang, { month: 'long' }))}</span><span>${esc(datePart(wd, lang, { year: 'numeric' }))}</span><span>${esc(datePart(wd, lang, { weekday: 'long' }))}</span></span></div><div class="dline"><span>${esc(mf.name || '')}</span><span>${esc(fmtTime(mf.time, lang))}</span></div>${S.muhurtham ? `<div class="dmuh"><small>${esc(this.tr('muhurtham') || 'Muhurtham')}</small><b>${esc(S.muhurtham)}</b></div>` : ''}${mf.venue || mf.address ? `<div class="s-small dven">${ICON.pin}${esc(mf.venue || mf.address)}</div>` : ''}<div class="cd">${['d', 'h', 'm', 's'].map(x => `<div><b data-cd="${x}">${c[x]}</b><span>${esc(this.tr(x))}</span></div>`).join('')}</div>${sec(this.tr2('save'))}`; }
       else if (k === 'schedule') { if (!S.functions.length) continue; dur = cfg.dur ? cfg.dur * 1000 : 4000 + Math.min(6, S.functions.length) * 1400; html = `<div class="s-mid">${esc(this.tr('funcs'))}</div><div class="tl">${S.functions.slice(0, 6).map(f => `<a href="${mapsLink(f)}" target="_blank" rel="noopener" data-noflip>${(f.icon && LICON[f.icon] ? `<svg class="ico li" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">${LICON[f.icon]}</svg>` : ficon(f.name))}<b>${esc(f.name)}</b><i>${esc(datePart(f.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</i><br><small>${esc(f.venue || f.address || '')}</small>${f.desc ? `<em>${esc(f.desc)}</em>` : ''}</a>`).join('')}</div>`; }
       else if (k === 'venue') {
@@ -812,13 +823,18 @@ async function addFiles(files, kind, replaceId) {
   S.expired = false; save(); if (SRV()) syncMediaSoon(); renderMedia(); refreshPreview({ scene: kind === 'photo' ? 'photo' : kind === 'mahal' ? 'venue' : 'video' }); if (added) toast(replaceId ? 'Replaced' : added + ' added');
 }
 let editId = null, slotTarget = null;
-const slotCard = (u, o) => `<div class="slot ${o.sample ? 'is-sample' : ''} ${o.cls || ''}" ${o.attrs || ''}>${u ? (o.video ? `<video src="${u}" ${o.poster ? `poster="${o.poster}"` : ''} muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="${esc(o.alt)}" style="object-position:${o.x ?? 50}% ${o.y ?? 50}%" draggable="false">`) : `<div class="slot-empty">${ICON.up}<span>${esc(o.alt)}</span></div>`}${o.sample ? '<span class="smp">Sample</span>' : ''}${o.n ? `<span class="tn">${o.n}</span>` : ''}<div class="slot-acts">${o.acts}</div></div>`;
+const slotCard = (u, o) => `<div class="slot ${o.sample ? 'is-sample' : ''} ${o.cls || ''}" ${o.attrs || ''}>${u ? (o.video ? `<video src="${u}" ${o.poster ? `poster="${o.poster}"` : ''} muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="${esc(o.alt)}" style="object-position:${o.x ?? 50}% ${o.y ?? 50}%;${o.z > 1 ? `scale:${o.z};transform-origin:${o.x ?? 50}% ${o.y ?? 50}%;` : ''}" draggable="false">`) : `<div class="slot-empty">${ICON.up}<span>${esc(o.alt)}</span></div>`}${o.sample ? '<span class="smp">Sample</span>' : ''}${o.n ? `<span class="tn">${o.n}</span>` : ''}<div class="slot-acts">${o.acts}</div></div>`;
+const LYICON = {"auto": "<rect x=\"6\" y=\"8\" width=\"28\" height=\"34\" rx=\"2\"/><path d=\"M14 25h12M20 19v12\"/>", "arch": "<path d=\"M4 40V22a5 5 0 0110 0v18zM15 40V16a5 5 0 0110 0v24zM26 40V22a5 5 0 0110 0v18z\"/>", "columns": "<rect x=\"4\" y=\"12\" width=\"9\" height=\"28\"/><rect x=\"15.5\" y=\"9\" width=\"9\" height=\"34\"/><rect x=\"27\" y=\"12\" width=\"9\" height=\"28\"/>", "sideby": "<rect x=\"4\" y=\"9\" width=\"17\" height=\"32\"/><rect x=\"23\" y=\"9\" width=\"13\" height=\"15\"/><rect x=\"23\" y=\"26\" width=\"13\" height=\"15\"/>", "cascade": "<rect x=\"4\" y=\"6\" width=\"18\" height=\"13\"/><rect x=\"11\" y=\"18\" width=\"18\" height=\"13\"/><rect x=\"18\" y=\"30\" width=\"18\" height=\"13\"/>", "ovals": "<ellipse cx=\"13\" cy=\"11\" rx=\"9\" ry=\"6\"/><ellipse cx=\"27\" cy=\"25\" rx=\"9\" ry=\"6\"/><ellipse cx=\"13\" cy=\"39\" rx=\"9\" ry=\"6\"/>", "fan": "<rect x=\"13\" y=\"14\" width=\"14\" height=\"20\" transform=\"rotate(-14 20 40)\"/><rect x=\"13\" y=\"12\" width=\"14\" height=\"20\"/><rect x=\"13\" y=\"14\" width=\"14\" height=\"20\" transform=\"rotate(14 20 40)\"/>", "collage": "<rect x=\"4\" y=\"6\" width=\"22\" height=\"16\" transform=\"rotate(-3 15 14)\"/><rect x=\"20\" y=\"20\" width=\"16\" height=\"12\" transform=\"rotate(4 28 26)\"/><rect x=\"7\" y=\"31\" width=\"20\" height=\"12\"/>", "stack": "<rect x=\"9\" y=\"8\" width=\"22\" height=\"15\" transform=\"rotate(-6 20 15)\"/><rect x=\"9\" y=\"17\" width=\"22\" height=\"15\" transform=\"rotate(4 20 24)\"/><rect x=\"9\" y=\"27\" width=\"22\" height=\"15\"/>", "polaroid": "<rect x=\"5\" y=\"8\" width=\"14\" height=\"17\"/><rect x=\"21\" y=\"14\" width=\"14\" height=\"17\"/><rect x=\"9\" y=\"27\" width=\"14\" height=\"17\"/>", "reel": "<rect x=\"4\" y=\"8\" width=\"32\" height=\"34\"/><path d=\"M4 19h32M4 31h32M8 8v34M32 8v34\"/>", "frame3d": "<path d=\"M8 10l22-3v36l-22-3z\"/>", "cinema": "<rect x=\"3\" y=\"14\" width=\"34\" height=\"22\"/>", "circle": "<circle cx=\"20\" cy=\"25\" r=\"14\"/><circle cx=\"20\" cy=\"25\" r=\"10\"/>", "filmstrip": "<rect x=\"4\" y=\"12\" width=\"32\" height=\"26\"/><path d=\"M4 16h32M4 34h32M14 16v18M26 16v18\"/>", "magazine": "<rect x=\"4\" y=\"8\" width=\"20\" height=\"34\"/><rect x=\"26\" y=\"8\" width=\"10\" height=\"16\"/><rect x=\"26\" y=\"26\" width=\"10\" height=\"16\"/>", "floating": "<rect x=\"5\" y=\"9\" width=\"12\" height=\"15\" transform=\"rotate(-8 11 16)\"/><rect x=\"22\" y=\"14\" width=\"13\" height=\"16\" transform=\"rotate(6 28 22)\"/><rect x=\"10\" y=\"28\" width=\"13\" height=\"14\"/>", "split": "<rect x=\"4\" y=\"8\" width=\"15\" height=\"34\"/><rect x=\"21\" y=\"8\" width=\"15\" height=\"34\"/>"};
+function renderLyPick(lk) {
+  const cur = S.media.layout || 'auto', keys = ['auto', 'arch', 'columns', 'sideby', 'cascade', 'collage', 'stack', 'fan', 'ovals', 'polaroid', 'reel', 'frame3d', 'circle', 'filmstrip', 'magazine', 'floating', 'split', 'cinema'];
+  $('#lyPick').innerHTML = keys.filter(k => k === 'auto' || C.LAYOUTS[k]).map(k => `<button type="button" class="lyt" data-ly="${k}" aria-pressed="${k === cur}" title="${esc(k === 'auto' ? 'Template default: ' + (C.LAYOUTS[lk.photo] || '') : C.LAYOUTS[k])}"><svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.3">${LYICON[k] || LYICON.auto}</svg><span>${esc(k === 'auto' ? 'Template' : C.LAYOUTS[k])}</span></button>`).join('');
+}
 async function renderMedia() {
   const own = S.photos.length > 0, ids = own ? S.photos : SAMPLE.photos;
   const cards = [];
   for (let i = 0; i < 3; i++) {
     const id = ids[i], u = id ? await mediaURL(id) : null, m = id ? (S.media.meta[id] || {}) : {};
-    if (id && !isSample(id)) cards.push(slotCard(u, { alt: `Photo ${i + 1}`, n: i + 1, x: m.x, y: m.y, cls: editId === id ? 'sel' : '', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo" data-rep="${id}">Replace</button><button type="button" class="btn sm ghost" data-pedit="${id}">Edit</button>${i ? `<button type="button" class="iconbtn" data-pmove="-1" aria-label="Move earlier">${ICON.left}</button>` : ''}<button type="button" class="iconbtn" data-rm="${id}" aria-label="Remove photo ${i + 1}">${ICON.x}</button>` }));
+    if (id && !isSample(id)) cards.push(slotCard(u, { alt: `Photo ${i + 1}`, n: i + 1, x: m.x, y: m.y, z: m.z, cls: editId === id ? 'sel' : '', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo" data-rep="${id}">Replace</button><button type="button" class="btn sm ghost" data-pedit="${id}">Adjust</button>${i ? `<button type="button" class="iconbtn" data-pmove="-1" aria-label="Move earlier">${ICON.left}</button>` : ''}<button type="button" class="iconbtn" data-rm="${id}" aria-label="Remove photo ${i + 1}">${ICON.x}</button>` }));
     else if (id) cards.push(slotCard(u, { alt: `Sample photo ${i + 1}`, n: i + 1, sample: true, attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload your photo</button>` }));
     else cards.push(slotCard(null, { alt: 'Add another photo', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload</button>` }));
   }
@@ -830,24 +846,51 @@ async function renderMedia() {
   $('#mediaCount').textContent = `${S.photos.length} of 3 photos, ${S.videos.length} of 1 video and ${S.mahal ? 1 : 0} of 1 Mahal photo uploaded. Until you upload your own, guests see the samples, marked "Sample".`;
   $('#privOk').checked = !!S.privacyOk;
   const t = byId(S.tpl), lk = look(t);
-  $('#lySel').innerHTML = opts(C.LAYOUTS, S.media.layout, `Template default (${C.LAYOUTS[lk.photo]})`);
+  $('#lySel').innerHTML = opts(C.LAYOUTS, S.media.layout, `Template default (${C.LAYOUTS[lk.photo]})`); renderLyPick(lk);
   $('#frSel').innerHTML = Object.entries(C.FRAMES).map(([k, v]) => `<option value="${k}" ${k === (S.media.frame || 'auto') ? 'selected' : ''}>${esc(k === 'auto' ? `Template default (${C.FRAMES[lk.frame] || lk.frame})` : v)}</option>`).join('');
   $('#arSel').innerHTML = opts(C.ASPECT, S.media.aspect || 'auto');
   $('#mtSel').innerHTML = opts(C.MTR, S.media.tr || 'auto');
-  $('#vpSel').value = S.media.video || 'auto'; $('#perIn').value = S.media.per || 2.6; $('#perVal').textContent = (S.media.per || 2.6) + ' s'; $('#vcapIn').value = S.media.vcap || '';
+  $('#vpSel').value = S.media.video || 'auto'; $('#perIn').value = S.media.per || 2.6; $('#perVal').textContent = (S.media.per || 2.6) + ' s'; $('#vcapIn').value = S.media.vcap || ''; $('#vqIn').value = S.media.vquote || ''; $('#vqIn').placeholder = vquoteDefault(t); $('#vqOff').checked = !!S.media.vquoteOff;
   renderEditor();
 }
 async function renderEditor() {
   const box = $('#pEdit');
   if (!editId || !(S.photos.includes(editId) || S.mahal === editId)) { box.hidden = true; editId = null; return; }
   const m = meta(editId), u = await mediaURL(editId); box.hidden = false;
-  box.innerHTML = `<div class="focus" id="focusBox" title="Tap where the important part of the photo is"><img src="${u}" alt="Photo being edited" draggable="false"><i style="left:${m.x}%;top:${m.y}%"></i></div>
-    <div class="ped"><b>${S.mahal === editId ? 'Mahal photograph' : 'Photo ' + (S.photos.indexOf(editId) + 1)}</b><small class="mute">Tap the photo to choose what stays in view. Photos are never stretched: they are cropped around this point, or shown whole.</small>
+  const z = m.z || 1, isM = S.mahal === editId;
+  box.innerHTML = `<div class="cropwrap"><div class="crop ${isM ? 'wide' : ''}" id="cropBox" title="Drag the photo to move it inside the frame"><img src="${u}" alt="Photo being edited" draggable="false" style="object-position:${m.x}% ${m.y}%;scale:${z};transform-origin:${m.x}% ${m.y}%;object-fit:${m.fit === 'contain' ? 'contain' : 'cover'}"><span class="crop-grid" aria-hidden="true"></span><span class="crop-hint">Drag to move</span></div>
+      <label class="zoomin">Zoom <input type="range" id="zoomIn" min="1" max="3" step=".05" value="${z}"></label>
+      <div class="nudge">${[['up', 0, -5, 'M12 19V5M6 11l6-6 6 6'], ['left', -5, 0, 'M19 12H5M11 6l-6 6 6 6'], ['center', 'c', 'c', 'M12 12m-3 0a3 3 0 106 0a3 3 0 10-6 0'], ['right', 5, 0, 'M5 12h14M13 6l6 6-6 6'], ['down', 0, 5, 'M12 5v14M6 13l6 6 6-6']].map(([n, dx, dy, d]) => `<button type="button" class="iconbtn" data-nudge="${dx},${dy}" aria-label="${n === 'center' ? 'Centre the photo' : 'Move ' + n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg></button>`).join('')}</div></div>
+    <div class="ped"><b>${isM ? 'Mahal photograph' : 'Photo ' + (S.photos.indexOf(editId) + 1)}</b><small class="mute">Drag the photo inside the frame, or use the arrows, and zoom in to fill it the way you like. Photos are never stretched.</small>
       <label>Caption<input id="capIn" value="${esc(m.cap || '')}" maxlength="80" placeholder="e.g. Our first trip together"></label>
       <div class="seg">${[['cover', 'Fill the frame'], ['contain', 'Show whole photo']].map(([k, l]) => `<button type="button" data-fit="${k}" aria-pressed="${(m.fit || 'cover') === k}">${l}</button>`).join('')}</div>
       <div class="seg">${[['bride', 'Bride portrait'], ['groom', 'Groom portrait']].map(([k, l]) => `<button type="button" data-role="${k}" aria-pressed="${S.media[k] === editId}">${l}</button>`).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm ghost" style="display:inline-flex">Replace photo<input type="file" accept="image/*" id="repIn" hidden></label><button type="button" class="btn sm" id="pDone">Done</button></div></div>`;
 }
+// photo framing: drag inside the frame (object-position), zoom with the slider (CSS scale around the same point)
+function applyCrop(live) {
+  if (!editId) return; const m = meta(editId), z = m.z || 1, img = $('#cropBox img');
+  if (img) { img.style.objectPosition = `${m.x}% ${m.y}%`; img.style.scale = z; img.style.transformOrigin = `${m.x}% ${m.y}%`; }
+  const th = $(`#photoSlots [data-pi="${S.photos.indexOf(editId)}"] img, #mahalSlot img`.replace(', #mahalSlot img', S.mahal === editId ? ', #mahalSlot img' : ''));
+  if (th) { th.style.objectPosition = `${m.x}% ${m.y}%`; th.style.scale = z > 1 ? z : ''; th.style.transformOrigin = `${m.x}% ${m.y}%`; }
+  if (!live) { save(); refreshPreview({ scene: S.mahal === editId ? 'venue' : 'photo' }); }
+}
+let cropDrag = null;
+$('#mediaPane').addEventListener('pointerdown', e => {
+  const cb = e.target.closest('#cropBox'); if (!cb || !editId) return;
+  e.preventDefault(); cb.setPointerCapture(e.pointerId);
+  const m = meta(editId), r = cb.getBoundingClientRect();
+  cropDrag = { x0: e.clientX, y0: e.clientY, mx: m.x, my: m.y, w: r.width, h: r.height, z: m.z || 1 };
+  cb.classList.add('dragging');
+});
+$('#mediaPane').addEventListener('pointermove', e => {
+  if (!cropDrag || !editId) return; const m = meta(editId), k = 1.6 / cropDrag.z;
+  m.x = Math.round(Math.max(0, Math.min(100, cropDrag.mx - (e.clientX - cropDrag.x0) / cropDrag.w * 100 * k)));
+  m.y = Math.round(Math.max(0, Math.min(100, cropDrag.my - (e.clientY - cropDrag.y0) / cropDrag.h * 100 * k)));
+  applyCrop(true);
+});
+const endCrop = () => { if (!cropDrag) return; cropDrag = null; $('#cropBox')?.classList.remove('dragging'); applyCrop(); };
+$('#mediaPane').addEventListener('pointerup', endCrop); $('#mediaPane').addEventListener('pointercancel', endCrop);
 const SLOT_IN = { photo: '#slotPhotoIn', video: '#slotVideoIn', mahal: '#slotMahalIn' };
 Object.entries(SLOT_IN).forEach(([k, sel]) => $(sel).addEventListener('change', e => { const f = e.target.files[0]; if (f) addFiles([f], k, slotTarget || undefined); e.target.value = ''; slotTarget = null; }));
 $('#privOk').addEventListener('change', e => { S.privacyOk = e.target.checked; save(); });
@@ -861,12 +904,16 @@ $('#mediaPane').addEventListener('click', e => {
   const fit = e.target.closest('[data-fit]'); if (fit && editId) { meta(editId).fit = fit.dataset.fit; save(); renderEditor(); refreshPreview({ scene: 'photo' }); return; }
   const role = e.target.closest('[data-role]'); if (role && editId) { const k = role.dataset.role; S.media[k] = S.media[k] === editId ? undefined : editId; save(); renderMedia(); refreshPreview({ scene: 'couple' }); return; }
   if (e.target.closest('#pDone')) { editId = null; renderMedia(); return; }
-  const fb = e.target.closest('#focusBox'); if (fb && editId) { const rc = fb.getBoundingClientRect(), m = meta(editId); m.x = Math.round(Math.max(0, Math.min(100, (e.clientX - rc.left) / rc.width * 100))); m.y = Math.round(Math.max(0, Math.min(100, (e.clientY - rc.top) / rc.height * 100))); $('i', fb).style.left = m.x + '%'; $('i', fb).style.top = m.y + '%'; save(); const th = $(`#photoSlots [data-pi="${S.photos.indexOf(editId)}"] img`); if (th) th.style.objectPosition = `${m.x}% ${m.y}%`; refreshPreview({ scene: 'photo' }); }
+  const lyb = e.target.closest('[data-ly]'); if (lyb) { S.media.layout = lyb.dataset.ly; $('#lySel').value = S.media.layout; save(); renderLyPick(look(byId(S.tpl))); refreshPreview({ scene: 'photo' }); return; }
+  const nd = e.target.closest('[data-nudge]'); if (nd && editId) { const m = meta(editId), [dx, dy] = nd.dataset.nudge.split(','); if (dx === 'c') { m.x = 50; m.y = 50; } else { m.x = Math.max(0, Math.min(100, m.x + +dx)); m.y = Math.max(0, Math.min(100, m.y + +dy)); } applyCrop(); return; }
 });
 $('#mediaPane').addEventListener('input', e => {
+  if (e.target.id === 'zoomIn' && editId) { meta(editId).z = +e.target.value; applyCrop(true); clearTimeout(window.__zT); window.__zT = setTimeout(() => applyCrop(), 250); }
   if (e.target.id === 'capIn' && editId) { meta(editId).cap = e.target.value; save(); refreshPreview({ scene: 'photo' }); }
-  const m = { lySel: 'layout', frSel: 'frame', arSel: 'aspect', mtSel: 'tr', vpSel: 'video' }[e.target.id]; if (m) { S.media[m] = e.target.value; save(); refreshPreview({ scene: m === 'video' ? 'video' : 'photo' }); }
+  const m = { lySel: 'layout', frSel: 'frame', arSel: 'aspect', mtSel: 'tr', vpSel: 'video' }[e.target.id]; if (m) { S.media[m] = e.target.value; save(); if (m === 'layout') renderLyPick(look(byId(S.tpl))); refreshPreview({ scene: m === 'video' ? 'video' : 'photo' }); }
   if (e.target.id === 'perIn') { S.media.per = +e.target.value; $('#perVal').textContent = S.media.per + ' s'; save(); refreshPreview({ scene: 'photo' }); }
+  if (e.target.id === 'vqIn') { S.media.vquote = e.target.value; save(); refreshPreview({ scene: 'video' }); }
+  if (e.target.id === 'vqOff') { S.media.vquoteOff = e.target.checked; save(); refreshPreview({ scene: 'video' }); }
   if (e.target.id === 'vcapIn') { S.media.vcap = e.target.value; save(); refreshPreview({ scene: 'video' }); }
 });
 $('#mediaPane').addEventListener('change', e => { if (e.target.id === 'repIn' && e.target.files[0] && editId) addFiles([e.target.files[0]], S.mahal === editId ? 'mahal' : 'photo', editId); });
