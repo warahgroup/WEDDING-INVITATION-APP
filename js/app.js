@@ -1,4 +1,4 @@
-/* InviteReel app: home, templates, builder (studio + scene builder), guest invitation, dashboard */
+/* MotionInvite app: home, templates, builder (studio + scene builder), guest invitation, dashboard */
 {
 const { TEMPLATES: T, GROUPS, FONTS, art } = window.WT;
 const L = window.WI18N;
