@@ -6,7 +6,7 @@
   const C = window.IR_CONFIG || {};
   const URL0 = (C.supabaseUrl || '').replace(/\/$/, ''), KEY = C.supabaseAnonKey || '', MEDIA = (C.mediaUrl || '').replace(/\/$/, '');
   const SKEY = 'invitereel.session', IKEY = 'invitereel.inv';
-  const BE = window.BE = { ready: !!(URL0 && KEY && MEDIA), user: null, role: 'anon', invId: localStorage.getItem(IKEY) || null, slug: null, guestSlug: null, authError: null };
+  const BE = window.BE = { ready: !!(URL0 && KEY), mediaReady: !!(URL0 && KEY && MEDIA), user: null, role: 'anon', invId: localStorage.getItem(IKEY) || null, slug: null, guestSlug: null, authError: null };
   if (!BE.ready) return;
 
   // ---- session from the Google sign-in redirect (#access_token=...)

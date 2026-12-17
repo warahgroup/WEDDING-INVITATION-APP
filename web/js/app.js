@@ -1134,6 +1134,7 @@ async function syncMedia() {
   if (syncing) await syncing;
   syncing = (async () => {
     if (!BE.invId) await BE.saveInvitation(S);
+    if (!BE.mediaReady) return 0; // photo/video storage not connected yet: files stay on this device
     if (!BE.remote.size) await BE.loadMediaMap();
     const want = [...S.photos.map(id => ['photo', id]), ...S.videos.map(id => ['video', id]), ...(S.mahal ? [['mahal', S.mahal]] : [])];
     if (S.music.kind === 'file' && S.music.id) S.music.clip = `music-${S.music.id}-${Math.round((S.music.start || 0) * 10)}`; else delete S.music.clip;
@@ -1181,7 +1182,7 @@ async function renderAdmin() {
       <section><h2>Media deletion</h2><p class="mute">Photos, videos, Mahal photos and music clips are deleted at 00:00 on the third day after each wedding, in the wedding's time zone. The job runs every hour. Text and replies are kept.</p>
       <div class="kpis">${[[c.active || 0, 'files active'], [st.due_now || 0, 'due now'], [c.deleted || 0, 'deleted'], [c.failed || 0, 'failed']].map(([n, l]) => `<div class="kpi"><b>${n}</b>${l}</div>`).join('')}</div>
       <p>Next deletion due: <b>${esc(when(st.next_due))}</b></p>
-      <div class="row"><button type="button" class="btn" id="runDel">Run deletion now</button><button type="button" class="btn ghost" id="retryDel" ${(c.failed || 0) ? '' : 'disabled'}>Retry failed deletions</button></div>
+      <div class="row"><button type="button" class="btn" id="runDel" ${BE.mediaReady ? '' : 'disabled title="Media storage is not connected yet"'}>Run deletion now</button><button type="button" class="btn ghost" id="retryDel" ${(c.failed || 0) ? '' : 'disabled'}>Retry failed deletions</button></div>
       ${(st.failed || []).length ? `<h3>Failed</h3><div class="tablewrap"><table><thead><tr><th>Kind</th><th>Was due</th><th>Attempts</th><th>Error</th></tr></thead><tbody>${st.failed.map(f => `<tr><td>${esc(f.kind)}</td><td>${esc(when(f.delete_at))}</td><td>${f.attempts}</td><td>${esc(f.error || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <h3>Recent runs</h3><div class="tablewrap"><table><thead><tr><th>Started</th><th>By</th><th>Found</th><th>Deleted</th><th>Failed</th><th>Note</th></tr></thead><tbody>${(st.runs || []).map(r => `<tr><td>${esc(when(r.started_at))}</td><td>${esc(r.trigger)}</td><td>${r.found}</td><td>${r.deleted}</td><td>${r.failed}</td><td>${esc(r.note || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No runs yet</td></tr>'}</tbody></table></div></section>`;
   } catch (err) { box.innerHTML = `<p class="mode-note">${esc(/not allowed/i.test(err.message) ? 'This page is for the main admin only.' : err.message)}</p>`; }
