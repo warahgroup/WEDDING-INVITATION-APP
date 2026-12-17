@@ -1,5 +1,5 @@
 /* MotionInvite server connection: Google sign-in (Supabase Auth), invitations, replies, media uploads,
-   admin and Content Review Admin pages. Talks to Supabase with plain fetch (no SDK) and to the media Worker.
+   admin and Content Review Admin pages. Talks to Supabase with plain fetch (no SDK) and to the media Edge Function.
    When js/config.js is empty the app runs in Preview mode: everything stays on this device and
    there is no sign-in, no sharing and no server. Nothing here pretends to work without a server. */
 (() => {
@@ -86,7 +86,7 @@
   };
   BE.guestLink = () => BE.slug ? `${location.origin}${location.pathname}#i/${BE.slug}` : '';
 
-  // ---- media (Cloudflare R2 via the Worker)
+  // ---- media (Supabase Storage via the "media" Edge Function)
   BE.remote = new Map();
   BE.loadMediaMap = async () => {
     const rows = await api(`/rest/v1/media?invitation_id=eq.${BE.invId}&status=eq.active&select=client_id,r2_key,kind`);

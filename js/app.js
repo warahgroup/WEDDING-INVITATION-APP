@@ -131,7 +131,7 @@ const DB = (() => {
   return { put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => { }), get: k => tx('readonly', s => s.get(k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => { }), keys: () => tx('readonly', s => s.getAllKeys()).catch(() => []) };
 })();
 const urlCache = new Map();
-const REMOTE = (window.BE && BE.remote) || new Map(); // id -> URL served by the media Worker
+const REMOTE = (window.BE && BE.remote) || new Map(); // id -> URL served by the media function
 const SRV = () => !!(window.BE && BE.ready && BE.user); // signed in to a connected server
 const EMBED = window.IR_EMBED || null; // a downloaded invitation file
 const GUESTLINK = !!(window.BE && BE.guestSlug) || !!EMBED; // opened from a guest link: never write to this device's saved invitation
@@ -803,7 +803,7 @@ async function addFiles(files, kind, replaceId) {
     } else if (kind === 'mahal') {
       if (!isImg(f)) { toast('Please choose a photo of the Mahal (JPG or PNG)'); continue; } const b = await resizeImage(f); if (!(await canShow(b))) { toast('This photo format cannot be shown. Please choose a JPG or PNG.'); continue; } const id = 'h' + Date.now(); await DB.put(id, b); S.mahal = id; meta(id); added++; break;
     } else {
-      if (!isVid(f)) { toast('Please choose a video file'); continue; } if (!replaceId && S.videos.length >= 1) replaceId = S.videos[0]; if (f.size > 60e6) { toast('Video is too big: keep it under 60 MB'); continue; }
+      if (!isVid(f)) { toast('Please choose a video file'); continue; } if (!replaceId && S.videos.length >= 1) replaceId = S.videos[0]; if (f.size > 25e6) { toast('Video is too big: keep it under 25 MB (about 1 minute of 720p)'); continue; }
       const id = 'v' + Date.now(); await DB.put(id, f); const pst = await videoPoster(f); if (pst) await DB.put(id + '-poster', pst);
       if (replaceId) S.videos[S.videos.indexOf(replaceId)] = id; else S.videos.push(id); added++;
     }
