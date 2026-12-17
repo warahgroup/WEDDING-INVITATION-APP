@@ -4,5 +4,5 @@ window.IR_CONFIG = {
   supabaseUrl: 'https://djgvocpxchyxldmwifcz.supabase.co',      // e.g. https://abcdefgh.supabase.co
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqZ3ZvY3B4Y2h5eGxkbXdpZmN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTMzMjAsImV4cCI6MjExMzA2OTMyMH0.03lHiYdQp6QNnB217vZhBMlphDyAznQQO5fxvewxHcw',  // Supabase > Project settings > API > anon public key (safe to publish; the database rules protect data)
   mediaUrl: '',         // empty until Cloudflare is set up: sign-in, invitations and RSVPs work; photos/videos stay on the couple's device. e.g. https://invitereel-media.<your-subdomain>.workers.dev
-  adminWhatsApp: ''     // your WhatsApp number: custom design requests (₹299) open a chat to it while the server is not connected
+  adminWhatsApp: '918754642928'     // WhatsApp only, no calls. Your WhatsApp number: custom design requests (₹299) open a chat to it while the server is not connected
 };

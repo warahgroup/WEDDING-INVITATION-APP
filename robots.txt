@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://warahgroup.github.io/WEDDING-INVITATION-APP/sitemap.xml
