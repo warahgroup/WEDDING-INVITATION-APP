@@ -633,3 +633,13 @@
 .ly3-fan.n2 .q0{transform:rotate(-8deg) translateX(-16%)}.ly3-fan.n2 .q1{transform:rotate(8deg) translateX(16%)}
 .ly3-fan.n2 .q0.hi{transform:rotate(-6deg) translate(-16%,-4%)}.ly3-fan.n2 .q1.hi{transform:rotate(6deg) translate(16%,-4%)}
 .ly3-collage.n2 .q1{top:44%;height:34%}.ly3-cascade.n2 .q1{left:40%;top:42%}
+/* more three-photo collages */
+.ly3-columns .p3{width:25%;height:54%;top:21%}
+.ly3-columns .q0{left:6%}.ly3-columns .q1{left:37.5%;top:17%;height:62%}.ly3-columns .q2{left:69%}
+.ly3-columns .p3.hi{transform:translateY(-2%)}
+.ly3-sideby .q0{left:6%;top:16%;width:46%;height:64%}
+.ly3-sideby .q1{left:57%;top:16%;width:37%;height:30.5%}.ly3-sideby .q2{left:57%;top:49.5%;width:37%;height:30.5%}
+.ly3-sideby .p3.hi{transform:scale(1.03)}
+.ly3-stack .p3{width:52%;height:33%}
+.ly3-stack .q0{left:8%;top:9%;transform:rotate(-5deg)}.ly3-stack .q1{left:40%;top:30%;transform:rotate(4deg);z-index:2}.ly3-stack .q2{left:12%;top:52%;transform:rotate(-2deg);z-index:3}
+.ly3-stack .q0.hi{transform:rotate(-4deg) scale(1.04)}.ly3-stack .q1.hi{transform:rotate(3deg) scale(1.04)}.ly3-stack .q2.hi{transform:rotate(-1deg) scale(1.04)}
