@@ -170,3 +170,8 @@ html:has(body.has-gbar){scroll-padding-top:0}
 .rv-card ul{margin:0;padding-left:18px;display:grid;gap:6px}
 body.guest-link nav.top .links,body.guest-link nav.top .acct,body.guest-link footer .flinks{display:none}
 @media(max-width:640px){.acct{margin-left:auto}.acct .who{display:none}}
+/* editor upload slots share the .slot class with the film player's scene slots (cinema.css: absolute, opacity 0).
+   Keep the editor's slots visible. */
+.slotrow .slot{position:relative;inset:auto;opacity:1;z-index:auto;transition:none;animation:none}
+.slotgrp .upbtn{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px}
+.slotgrp .upbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}

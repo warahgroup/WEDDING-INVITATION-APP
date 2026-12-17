@@ -155,9 +155,9 @@
         <div class="note" id="delNote"></div>
 <input type="checkbox" id="privOk" hidden checked>
         <div class="slots">
-          <section class="slotgrp"><h3>Wedding photos <small class="mute">2 or 3 photos, shown on screen 2</small></h3><div class="slotrow" id="photoSlots"></div></section>
-          <section class="slotgrp"><h3>Wedding video <small class="mute">1 video under 25 MB (about a minute), with its own screen and player</small></h3><div class="slotrow" id="videoSlot"></div></section>
-          <section class="slotgrp"><h3>Mahal photograph <small class="mute">the venue, shown with the location and Google Maps</small></h3><div class="slotrow" id="mahalSlot"></div></section>
+          <section class="slotgrp"><h3>Wedding photos <small class="mute">2 or 3 photos, shown on screen 2</small></h3><button type="button" class="btn sm upbtn" data-slot="photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span>Upload photo</span></button><div class="slotrow" id="photoSlots"></div></section>
+          <section class="slotgrp"><h3>Wedding video <small class="mute">1 video under 25 MB (about a minute), with its own screen and player</small></h3><button type="button" class="btn sm upbtn" data-slot="video"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span>Upload video</span></button><div class="slotrow" id="videoSlot"></div></section>
+          <section class="slotgrp"><h3>Mahal photograph <small class="mute">the venue, shown with the location and Google Maps</small></h3><button type="button" class="btn sm upbtn" data-slot="mahal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span>Upload Mahal photo</span></button><div class="slotrow" id="mahalSlot"></div></section>
         </div>
         <input type="file" accept="image/*,.heic,.heif" id="slotPhotoIn" hidden><input type="file" accept="video/*" id="slotVideoIn" hidden><input type="file" accept="image/*,.heic,.heif" id="slotMahalIn" hidden>
         <small class="mute" id="mediaCount"></small>
