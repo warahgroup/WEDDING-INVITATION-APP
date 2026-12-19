@@ -526,24 +526,31 @@
   const FRAMES = { auto: 'Template default', none: 'No frame', gold: 'Gold ornate', temple: 'Temple border', white: 'White mat', wreath: 'Flower wreath', polaroid: 'Polaroid', film: 'Film', sticker: 'Sticker', tape: 'Taped', mirror: 'Mirror-work', henna: 'Henna', arabesque: 'Arabesque', stitch: 'Phulkari stitch', jharokha: 'Jharokha', alpana: 'Alpana', postcard: 'Postcard', moon: 'Moon glow' };
   const MTR = { auto: 'Template default', kenburns: 'Slow zoom (Ken Burns)', zoomblur: 'Zoom and blur', slide: 'Slide', flip: '3D flip', dissolve: 'Dissolve' };
   const ASPECT = { auto: 'Fit the layout', '4:5': 'Portrait 4:5', '3:4': 'Portrait 3:4', '1:1': 'Square', '16:9': 'Wide 16:9', '9:16': 'Tall 9:16' };
-  // item: {u, x, y, fit, cap}
-  const img = (m, cls = '') => `<img class="${cls}" ${m.lazy === false ? 'src' : 'data-src'}="${m.u}" alt="" decoding="async" style="object-position:${m.x ?? 50}% ${m.y ?? 50}%;object-fit:${m.fit === 'contain' ? 'contain' : 'cover'};${m.z > 1 ? `scale:${m.z};transform-origin:${m.x ?? 50}% ${m.y ?? 50}%;` : ''}">`;
-  const pic = (m, cls = '') => `<div class="pic ${cls} ${m.fit === 'contain' ? 'contain' : ''}">${m.fit === 'contain' ? `<img class="bgblur" data-src="${m.u}" alt="">` : ''}${img(m)}</div>`;
+  // item: {u, x, y, z, fill, cap}. Default: the WHOLE photo is shown (never cropped), centred over a soft blurred copy
+  // of itself that fills the empty edges, with a gentle zoom and pan that stays inside the photo. fill: true crops to the
+  // frame (the couple chose "Fill the frame", or a built-in sample); x/y is the focal point (faces) found on upload.
+  const fpos = m => `${m.x ?? 50}% ${m.y ?? 45}%`;
+  const pic = (m, cls = '') => {
+    const src = `${m.lazy === false ? 'src' : 'data-src'}="${m.u}"`;
+    if (m.fill) return `<div class="pic fill ${cls}"><img class="fg" ${src} alt="" decoding="async" style="object-position:${fpos(m)};${m.z > 1 ? `scale:${m.z};transform-origin:${fpos(m)};` : ''}"></div>`;
+    const dx = (((m.x ?? 50) - 50) / 50 * -2.5).toFixed(2), dy = (((m.y ?? 45) - 50) / 50 * -2.5).toFixed(2);
+    return `<div class="pic whole ${cls}" style="--fo:${fpos(m)};--dx:${dx}%;--dy:${dy}%"><img class="bgblur" ${src} alt="" aria-hidden="true" decoding="async"><img class="fg" ${src} alt="" decoding="async"></div>`;
+  };
   function photoLayout(id, items, o) {
     const cap = m => m.cap ? `<div class="pcap">${esc(m.cap)}</div>` : '';
     const ar = o.aspect && o.aspect !== 'auto' ? `aspect-ratio:${o.aspect.replace(':', '/')};` : '';
     const n = items.length;
     switch (id) {
-      case 'frame3d': return `<div class="ly-frame3d"><div class="f3d" style="${ar}"><div class="fr fr-${o.frame}">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}${cap(m)}</div>`).join('')}</div><div class="refl"></div></div></div>`;
+      case 'frame3d': return `<div class="ly-frame3d"><div class="f3d" style="${ar}"><div class="fr fr-${o.frame}">${items.map((m, i) => `<div class="cs" data-k="${i}">${pic(m)}${cap(m)}</div>`).join('')}</div><div class="refl"></div></div></div>`;
       case 'polaroid': { const P3 = [[-15, -50, -6], [15, 0, 5], [-11, 50, -3]]; return `<div class="ly-polaroid ${n <= 3 ? 'p3set' : ''}">${items.map((m, i) => `<figure class="pola-card" data-k="${i}" style="${n <= 3 ? `--r:${P3[i][2]}deg;--x:${P3[i][0]}cqw;--y:${P3[i][1]}cqw` : `--r:${((i * 37) % 17) - 8}deg;--x:${((i * 53) % 30) - 15}%;--y:${((i * 29) % 20) - 10}%`}"><div class="pp" style="${ar}">${pic(m)}</div><figcaption>${esc(m.cap || o.names)}</figcaption></figure>`).join('')}</div>`; }
       case 'arch': case 'cascade': case 'ovals': case 'fan': case 'collage': case 'columns': case 'sideby': case 'stack': { if (n === 1) return photoLayout('frame3d', items, o); const t3 = items.slice(0, 3); return `<div class="ly3 ly3-${id} n${t3.length} fr-${o.frame}">${t3.map((m, i) => `<figure class="p3 q${i}" data-k="${i}">${pic(m, 'k3')}</figure>`).join('')}<div class="arch-cap"></div></div>`; }
       case 'reel': { if (n === 1) return photoLayout('frame3d', items, o); const t3 = items.slice(0, 3); return `<div class="ly3 ly3-reel fr-${o.frame}"><div class="rwin"><div class="rrun">${t3.concat(t3).map(m => `<div class="rp">${pic(m)}</div>`).join('')}</div></div><div class="rdots">${t3.map((m, i) => `<i class="p3" data-k="${i}"></i>`).join('')}</div><div class="arch-cap"></div></div>`; }
-      case 'circle': return `<div class="ly-circle fr-${o.frame}"><div class="ring">${H.sv('0 0 200 200', `<g transform="translate(100 100)"><g class="spin-slow">${Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 6.283; return H.flower((Math.cos(a) * 92).toFixed(1), (Math.sin(a) * 92).toFixed(1), 7, i % 2 ? 'var(--t-acc)' : 'var(--t-acc2)', '#ffd166', 5); }).join('')}</g></g>`, 'wreath')}<div class="disc">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}</div>`).join('')}</div></div><div class="orbs">${items.slice(0, 5).map((m, i) => `<div class="orb" style="--a:${i * 72}deg">${pic(m)}</div>`).join('')}</div><div class="arch-cap"></div></div>`;
-      case 'filmstrip': { const strip = items.concat(items).map(m => `<div class="fs">${pic(m)}</div>`).join(''); return `<div class="ly-film"><div class="big" style="${ar}">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}${cap(m)}</div>`).join('')}</div><div class="strip"><div class="run" style="--n:${n}">${strip}</div></div></div>`; }
+      case 'circle': return `<div class="ly-circle fr-${o.frame}"><div class="ring">${H.sv('0 0 200 200', `<g transform="translate(100 100)"><g class="spin-slow">${Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 6.283; return H.flower((Math.cos(a) * 92).toFixed(1), (Math.sin(a) * 92).toFixed(1), 7, i % 2 ? 'var(--t-acc)' : 'var(--t-acc2)', '#ffd166', 5); }).join('')}</g></g>`, 'wreath')}<div class="disc">${items.map((m, i) => `<div class="cs" data-k="${i}">${pic(m)}</div>`).join('')}</div></div><div class="orbs">${items.slice(0, 5).map((m, i) => `<div class="orb" style="--a:${i * 72}deg">${pic(m)}</div>`).join('')}</div><div class="arch-cap"></div></div>`;
+      case 'filmstrip': { const strip = items.concat(items).map(m => `<div class="fs">${pic(m)}</div>`).join(''); return `<div class="ly-film"><div class="fbig" style="${ar}">${items.map((m, i) => `<div class="cs" data-k="${i}">${pic(m)}${cap(m)}</div>`).join('')}</div><div class="strip"><div class="run" style="--n:${n}">${strip}</div></div></div>`; }
       case 'magazine': return `<div class="ly-mag">${Array.from({ length: Math.ceil(n / 3) }, (_, s) => `<div class="spread" data-k="${s}"><div class="m1">${items[s * 3] ? pic(items[s * 3]) : ''}</div><div class="m2">${items[s * 3 + 1] ? pic(items[s * 3 + 1]) : `<div class="mtype">${esc(o.names)}</div>`}</div><div class="m3">${items[s * 3 + 2] ? pic(items[s * 3 + 2]) : `<div class="mtype sm">${esc(o.date)}</div>`}</div><div class="mhead">${esc(o.title)}</div><div class="mcap">${esc((items[s * 3] || {}).cap || o.names)}</div></div>`).join('')}</div>`;
       case 'floating': return `<div class="ly-float">${items.map((m, i) => `<div class="fc" data-k="${i}" style="--z:${(i % 4) * -90}px;--x:${((i * 61) % 70) - 35}%;--y:${((i * 37) % 60) - 30}%;--r:${((i * 23) % 14) - 7}deg;${ar}">${pic(m)}${cap(m)}</div>`).join('')}</div>`;
-      case 'split': return `<div class="ly-split ${o.video ? 'hasv' : ''}"><div class="half h1">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}</div>`).join('')}</div><div class="half h2">${o.video ? `<video data-src="${o.video}" muted playsinline loop preload="none"></video>` : items.slice().reverse().map((m, i) => `<div class="slot" data-k="${i}">${pic(m)}</div>`).join('')}</div><div class="divider"></div><div class="arch-cap"></div></div>`;
-      default: return `<div class="ly-cinema">${items.map((m, i) => `<div class="slot" data-k="${i}">${pic(m, 'kbx')}${cap(m)}</div>`).join('')}<div class="cine-cap">${esc(o.names)}</div></div>`;
+      case 'split': return `<div class="ly-split ${o.video ? 'hasv' : ''}"><div class="half h1">${items.map((m, i) => `<div class="cs" data-k="${i}">${pic(m)}</div>`).join('')}</div><div class="half h2">${o.video ? `<video data-src="${o.video}" muted playsinline loop preload="none"></video>` : items.slice().reverse().map((m, i) => `<div class="cs" data-k="${i}">${pic(m)}</div>`).join('')}</div><div class="divider"></div><div class="arch-cap"></div></div>`;
+      default: return `<div class="ly-cinema">${items.map((m, i) => `<div class="cs" data-k="${i}">${pic(m, 'kbx')}${cap(m)}</div>`).join('')}<div class="cine-cap">${esc(o.names)}</div></div>`;
     }
   }
   // cycle photos inside a layout; returns stop()
@@ -557,16 +564,24 @@
       if (id === 'magazine') { root.querySelectorAll('.spread').forEach((c, j) => c.classList.toggle('in', j === i % Math.ceil(n / 3))); return; }
       if (id === 'floating') { root.querySelectorAll('.fc').forEach((c, j) => c.classList.toggle('front', j === i)); return; }
       if (root.querySelector('.ly3')) { root.querySelectorAll('.p3').forEach((c, j) => c.classList.toggle('hi', j === i)); const cp = root.querySelector('.arch-cap'); const m = items[i % n] || {}; if (cp) { cp.textContent = m.cap || ''; cp.classList.remove('in'); void cp.offsetWidth; cp.classList.add('in'); } return; }
-      const sel = '.slot';
-      root.querySelectorAll('.ly-arch .archw, .ly-circle .disc, .ly-split .half, .ly-frame3d .fr, .ly-film .big, .ly-cinema').forEach((box, b) => {
+      const sel = '.cs';
+      root.querySelectorAll('.ly-arch .archw, .ly-circle .disc, .ly-split .half, .ly-frame3d .fr, .ly-film .fbig, .ly-cinema').forEach((box, b) => {
         const slots = [...box.querySelectorAll(':scope > ' + sel)]; if (!slots.length) return;
         const j = (i + b) % slots.length;
-        slots.forEach((s, q) => { const on = q === j; if (on && !s.classList.contains('on')) { s.classList.remove('t-' + mtr); void s.offsetWidth; s.classList.add('t-' + mtr); } s.classList.toggle('on', on); });
+        slots.forEach((s, q) => {
+          const on = q === j, was = s.classList.contains('on');
+          // the outgoing photo stays fully visible underneath until the incoming one has finished arriving, so there is never a blank frame
+          if (on && !was) { clearTimeout(s._w); s.classList.remove('t-' + mtr, 'was'); void s.offsetWidth; s.classList.add('t-' + mtr); }
+          if (!on && was) { s.classList.add('was'); clearTimeout(s._w); s._w = setTimeout(() => s.classList.remove('was'), 1500); }
+          s.classList.toggle('on', on);
+        });
       });
       const cp = root.querySelector('.arch-cap'); if (cp) { cp.textContent = items[i].cap || ''; cp.classList.remove('in'); void cp.offsetWidth; cp.classList.add('in'); }
     };
-    show(0);
     const cap = root.querySelector('.ly3') ? Math.min(3, n) : id === 'polaroid' ? n : id === 'magazine' ? Math.ceil(n / 3) : n;
+    // o.start: begin on a given photo (the one just uploaded), so the couple sees it in its transition straight away
+    k = Math.max(0, Math.min(cap - 1, (id === 'magazine' ? Math.floor((o.start || 0) / 3) : o.start) || 0));
+    show(k);
     if (cap > 1) timer = setInterval(() => { k = (k + 1) % cap; show(k); }, id === 'magazine' ? per * 2 : id === 'polaroid' ? per * .8 : per);
     return () => clearInterval(timer);
   }
@@ -589,5 +604,5 @@
     return () => { on = false; cancelAnimationFrame(raf); };
   }
 
-  window.CINE = { W, DECO, OPEN, TR, CAM, TA, LAYOUTS, FRAMES, MTR, ASPECT, PLATES, Particles, Depth, transition, camera, reveal, graphemes, photoLayout, runLayout, grade, wave, tier, reduced, an, wait, esc };
+  window.CINE = { pic, W, DECO, OPEN, TR, CAM, TA, LAYOUTS, FRAMES, MTR, ASPECT, PLATES, Particles, Depth, transition, camera, reveal, graphemes, photoLayout, runLayout, grade, wave, tier, reduced, an, wait, esc };
 })();

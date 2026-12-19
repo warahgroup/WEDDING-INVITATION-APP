@@ -136,7 +136,8 @@ const SRV = () => !!(window.BE && BE.ready && BE.user); // signed in to a connec
 const EMBED = window.IR_EMBED || null; // a downloaded invitation file
 const GUESTLINK = !!(window.BE && BE.guestSlug) || !!EMBED; // opened from a guest link: never write to this device's saved invitation
 const mediaURL = async id => { if (!id) return null; if (REMOTE.has(id)) return REMOTE.get(id); if (SAMPLE_FILES[id]) return SAMPLE_FILES[id]; if (urlCache.has(id)) return urlCache.get(id); const b = await DB.get(id); if (!b) return null; const u = URL.createObjectURL(b); urlCache.set(id, u); return u; };
-const meta = id => (S.media.meta[id] = S.media.meta[id] || { x: 50, y: 50, fit: 'cover', cap: '' });
+// fill: false (default) shows the whole photo, never cropped; true crops it to the frame ("Fill the frame"). x/y = focal point
+const meta = id => (S.media.meta[id] = S.media.meta[id] || { x: 50, y: 45, fill: false, cap: '' });
 
 const lastDate = () => S.functions.map(f => f.date).filter(Boolean).sort().pop() || today();
 // media is deleted 3 days after the WEDDING date (the main ceremony), in the wedding's own time zone
@@ -329,7 +330,8 @@ class Film {
     const out = [];
     const cfgs = (S.scenes || DEF_SCENES.map(k => ({ k, on: true }))).filter(s => s.on !== false);
     const photoIds = usePhotos().slice(0, 3), vid = useVideo(), mahalId = useMahal();
-    const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 40, z: m.z || 1, fit: m.fit, cap: m.cap } : null; }))).filter(Boolean);
+    const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 45, z: m.fill ? (m.z || 1) : 1, fill: isSample(id) || m.fill === true, cap: m.cap } : null; }))).filter(Boolean);
+    photos.forEach(p => { const im = new Image(); im.decoding = 'async'; im.src = p.u; (this.pre = this.pre || []).push(im); });
     const video = !this.o.mini && vid ? await mediaURL(vid) : null;
     const poster = !this.o.mini && vid ? await mediaURL(vid + '-poster') : null;
     const mahal = !this.o.mini && mahalId ? await mediaURL(mahalId) : null, mm = S.media.meta[mahalId] || {};
@@ -351,7 +353,7 @@ class Film {
       else if (k === 'venue') {
         const v0 = mf; if (!v0 || !(v0.venue || v0.address)) continue;
         const others = []; S.functions.forEach(f => { const key = (f.venue || f.address || '').trim(); if (f !== v0 && key && key !== (v0.venue || v0.address || '').trim() && !others.find(o => o.key === key)) others.push({ key, f }); });
-        html = `<div class="s-pre">${esc(this.tr('venue'))}</div>${mahal ? `<figure class="mahal"><img src="${mahal}" alt="${esc(v0.venue || 'Wedding venue')}" style="object-position:${mm.x ?? 50}% ${mm.y ?? 50}%">${smp(isSample(mahalId))}</figure>` : ''}<div class="vcard"><b>${esc(v0.venue || v0.address)}</b><span>${esc(v0.address || '')}</span></div><div class="btnrow"><a class="s-link" href="${mapsLink(v0)}" target="_blank" rel="noopener" data-noflip>${ICON.pin}${esc(this.tr('dir'))}</a></div>${others.length ? `<div class="s-small vother">${others.slice(0, 3).map(o => `<a href="${mapsLink(o.f)}" target="_blank" rel="noopener" data-noflip>${esc(o.f.name)}: ${esc(o.key)}</a>`).join('')}</div>` : ''}`;
+        html = `<div class="s-pre">${esc(this.tr('venue'))}</div>${mahal ? `<figure class="mahal" role="img" aria-label="${esc(v0.venue || 'Wedding venue')}">${C.pic({ u: mahal, lazy: false, x: mm.x ?? 50, y: mm.y ?? 50, z: mm.fill ? (mm.z || 1) : 1, fill: isSample(mahalId) || mm.fill === true })}${smp(isSample(mahalId))}</figure>` : ''}<div class="vcard"><b>${esc(v0.venue || v0.address)}</b><span>${esc(v0.address || '')}</span></div><div class="btnrow"><a class="s-link" href="${mapsLink(v0)}" target="_blank" rel="noopener" data-noflip>${ICON.pin}${esc(this.tr('dir'))}</a></div>${others.length ? `<div class="s-small vother">${others.slice(0, 3).map(o => `<a href="${mapsLink(o.f)}" target="_blank" rel="noopener" data-noflip>${esc(o.f.name)}: ${esc(o.key)}</a>`).join('')}</div>` : ''}`;
       }
       else if (k === 'family') { if (!S.brideParents && !S.groomParents) continue; html = `<div class="s-mid">${esc(this.tr('family'))}</div><div class="fam"><div><small>${esc(this.tr('bfam'))}</small><b>${esc(S.brideParents || '')}</b></div><div><small>${esc(this.tr('gfam'))}</small><b>${esc(S.groomParents || '')}</b></div></div><div class="s-txt">${esc(this.tr('bless'))}</div>`; }
       else if (k === 'rsvp') { if (!S.functions.length) continue; const r = (typeof myReply !== 'undefined' && myReply) || { fns: [] }; html = `<div class="s-mid">${esc(this.tr('attend'))}</div><div class="s-small">${esc(this.tr('pick'))}</div><div class="rlist">${S.functions.slice(0, 6).map(f => `<label data-noflip><input type="checkbox" data-rs="${f.id}" ${(r.fns || []).includes(f.id) ? 'checked' : ''}><span>${esc(f.name)}<small>${esc(datePart(f.date, lang, { day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</small></span></label>`).join('')}</div><button type="button" class="s-link" data-act="rsvp">${esc(this.tr('confirm'))}</button>`; }
@@ -377,7 +379,7 @@ class Film {
     const showMP = this.o.player && !this.o.mini && S.music.kind !== 'none';
     this.host.innerHTML = `<div class="notch"></div><div class="film tpl-${t.id} grp-${t.group}${w.lux ? ' lux' : ''} plate-${lk.plate}${rtl ? ' rtl' : ''}${lk.amp <= 0 || C.reduced() ? ' still' : ''}" dir="${rtl ? 'rtl' : 'ltr'}" style="${tvars(lk, langs)};font-family:var(--fb)">
       <div class="lyr back"><div class="px">${w.back ? w.back(lk.p) : ''}</div></div>
-      ${hero ? `<div class="lyr hero"><img src="${hero.u}" alt="" style="object-position:${hero.m.x ?? 50}% ${hero.m.y ?? 35}%"></div>` : ''}
+      ${hero ? `<div class="lyr hero">${C.pic({ u: hero.u, lazy: false, x: hero.m.x ?? 50, y: hero.m.y ?? 35, z: hero.fill ? (hero.m.z || 1) : 1, fill: hero.fill }, 'hpic')}</div>` : ''}
       <div class="lyr mid"><div class="px">${w.mid ? w.mid(lk.p) : art(t)}</div></div>
       ${S.motion === 'less' ? '' : '<canvas class="pfx"></canvas>'}
       <div class="scenes">${scenes.map((s, i) => `<section class="scene k-${s.k}${pos(s)}" data-i="${i}"><div class="sbg ${s.cfg.bg && s.cfg.bg !== 'auto' ? s.cfg.bg : (['schedule', 'rsvp', 'venue', 'family'].includes(s.k) ? 'soft' : '')}"></div>${s.cfg.deco === false ? '' : s.deco || ''}${s.k === 'photo' || s.k === 'video' ? s.html : `<div class="sc">${s.html}</div>`}</section>`).join('')}</div>
@@ -452,7 +454,7 @@ class Film {
     $$('.bars i', this.film).forEach((b, k) => { b.className = k < this.i ? 'dn' : ''; });
     if (hold) { this.paused = true; return; }
     const bar = $$('.bars i', this.film)[this.i]; if (bar) { void bar.offsetWidth; bar.className = 'run'; }
-    if (sc.k === 'photo') this.stopLy = C.runLayout(el, sc.ly, sc.photos, { per: (S.media.per || 2.6) * 1000 / (S.speed || 1), tr: S.media.tr, paused: () => this.paused });
+    if (sc.k === 'photo') { const st = this.startPhoto; this.startPhoto = undefined; this.stopLy = C.runLayout(el, sc.ly, sc.photos, { start: st, per: (S.media.per || 2.6) * 1000 / (S.speed || 1), tr: S.media.tr, paused: () => this.paused }); }
     if (sc.k === 'video') {
       const v = $('video', el), box = $('.vf', el);
       if (v) {
@@ -513,7 +515,7 @@ function frontHTML(w, p) {
 async function heroPhoto(mini) {
   if (mini || S.design.hero === false || S.expired) return null;
   const id = [S.media.cover, S.media.bride, ...usePhotos()].find(x => x && (S.photos.includes(x) || isSample(x)));
-  const u = id && await mediaURL(id); return u ? { u, m: S.media.meta[id] || {} } : null;
+  const u = id && await mediaURL(id), m = S.media.meta[id] || {}; return u ? { u, m, fill: isSample(id) || m.fill === true } : null;
 }
 function miniHTML(t) {
   const lk = look(t, true), w = lk.w;
@@ -632,10 +634,12 @@ const refreshPreview = (opts = {}) => {
     const keepK = prevFilm && prevFilm.scenes && prevFilm.scenes[prevFilm.i] ? prevFilm.scenes[prevFilm.i].k : null;
     prevFilm?.destroy(); prevFilm = new Film($('#prevPhone'), { opening: prevFirst || opts.opening ? 'auto' : false, player: true });
     prevFirst = false;
-    prevFilm.render().then(() => { if (opts.scene) previewScene(opts.scene); else if (keepK && !opts.opening && prevFilm.scenes) { const ix = prevFilm.scenes.findIndex(s => s.k === keepK); if (ix > 0) prevFilm.go(ix); } });
+    prevFilm.render().then(() => { if (opts.start >= 0) prevFilm.startPhoto = opts.start; if (opts.reveal) revealPreview(); if (opts.scene) previewScene(opts.scene); else if (keepK && !opts.opening && prevFilm.scenes) { const ix = prevFilm.scenes.findIndex(s => s.k === keepK); if (ix > 0) prevFilm.go(ix); } });
     if ($('#dlg').open && dlgFilm && !dlgFilm.o.tpl) { dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), { opening: false }); dlgFilm.render(); }
   }, opts.now ? 0 : 140);
 };
+// after an upload, bring the live preview into view (on phones it sits below the form) so the new photo is seen in its transition
+function revealPreview() { const ph = $('#prevPhone'); if (!ph) return; const sd = $('.side'), pb = $('#pipSize'); if (sd && pb && pb.offsetParent && !sd.classList.contains('big') && sd.getBoundingClientRect().width < 150) { sd.classList.add('big'); pb.textContent = 'Smaller'; } const r = ph.getBoundingClientRect(); if (r.width && (r.bottom < 60 || r.top > innerHeight - 120)) ph.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); ph.classList.remove('justadded'); void ph.offsetWidth; ph.classList.add('justadded'); }
 function previewScene(k) { if (!prevFilm || !prevFilm.scenes) return; const ix = prevFilm.scenes.findIndex(s => s.k === k); if (ix >= 0) prevFilm.go(ix); else toast('This scene is hidden: it needs content (photos, video, parents or venues)'); }
 
 function renderBuilder(fromHistory) {
@@ -799,20 +803,52 @@ async function videoPoster(file) {
     return await new Promise(r => c.toBlob(b => r(b), 'image/webp', .75));
   } catch (e) { return null; }
 }
+// smart framing: find where the faces are, so the gentle zoom and the round portraits centre on them.
+// Uses the browser's face detector where there is one, otherwise a light skin-tone search on a tiny copy of the photo.
+async function focalPoint(blob) {
+  const cl = v => Math.round(Math.max(12, Math.min(88, v)));
+  try {
+    const bmp = await createImageBitmap(blob), bw = bmp.width, bh = bmp.height;
+    if ('FaceDetector' in window) {
+      try {
+        const fs = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 8 }).detect(bmp);
+        if (fs.length) { let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; fs.forEach(f => { const b = f.boundingBox; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }); bmp.close && bmp.close(); return { x: cl((x0 + x1) / 2 / bw * 100), y: cl((y0 + y1) / 2 / bh * 100), fp: 1, _w: bw, _h: bh }; }
+      } catch (e) { }
+    }
+    const sc = 72 / Math.max(bw, bh), w = Math.max(8, Math.round(bw * sc)), h = Math.max(8, Math.round(bh * sc));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h); bmp.close && bmp.close();
+    const d = g.getImageData(0, 0, w, h).data, G = 8, gw = Math.ceil(w / G), gh = Math.ceil(h / G), cell = new Float32Array(gw * gh); let skin = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2], Y = .299 * r + .587 * gg + .114 * b, cb = 128 - .1687 * r - .3313 * gg + .5 * b, cr = 128 + .5 * r - .4187 * gg - .0813 * b;
+      if (Y > 50 && Y < 245 && cr > 136 && cr < 175 && cb > 82 && cb < 128 && r > gg && r > b) { cell[(y / G | 0) * gw + (x / G | 0)]++; skin++; }
+    }
+    // too little skin (no people) or far too much (a warm colour cast, a saree or wall in skin-like tones): keep the centre
+    if (skin < w * h * .015 || skin > w * h * .3) return { x: 50, y: 45, fp: 1, _w: bw, _h: bh };
+    let best = -1, bx = 0, by = 0;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let v = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Yy = y + j; if (X >= 0 && Yy >= 0 && X < gw && Yy < gh) v += cell[Yy * gw + X] * (i || j ? .5 : 1); } v *= 1.15 - y / gh * .3; if (v > best) { best = v; bx = x; by = y; } }
+    // centroid of the skin around the densest spot, nudged up a little (faces sit above necks and hands), blended toward the centre
+    let sx = 0, sy = 0, n = 0; const R = Math.max(w, h) * .28, cx0 = (bx + .5) * G, cy0 = (by + .5) * G;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if ((x - cx0) ** 2 + (y - cy0) ** 2 > R * R) continue; const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2], Y = .299 * r + .587 * gg + .114 * b, cb = 128 - .1687 * r - .3313 * gg + .5 * b, cr = 128 + .5 * r - .4187 * gg - .0813 * b; if (Y > 50 && Y < 245 && cr > 136 && cr < 175 && cb > 82 && cb < 128 && r > gg && r > b) { sx += x; sy += y; n++; } }
+    const fx = n ? sx / n / w * 100 : 50, fy = n ? sy / n / h * 100 - 4 : 45;
+    return { x: cl(fx * .8 + 50 * .2), y: cl(fy * .8 + 45 * .2), fp: 1, _w: bw, _h: bh };
+  } catch (e) { return { x: 50, y: 45, fp: 1 }; }
+}
+const focal = async b => { const { _w, _h, ...fp } = await focalPoint(b); if (_w && Math.max(_w, _h) < 700) setTimeout(() => toast('This photo is quite small, so it may look a little soft. A larger photo looks sharper.'), 2900); return fp; };
 const isImg = f => /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
 const isVid = f => /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name));
 const canShow = async b => { try { const bm = await createImageBitmap(b); bm.close && bm.close(); return true; } catch (e) { return false; } };
 async function addFiles(files, kind, replaceId) {
-  let added = 0;
+  let added = 0, lastPhoto = -1;
   for (const f of files) {
     if (kind === 'photo') {
       if (!isImg(f)) { toast('Please choose a photo (JPG or PNG)'); continue; } if (!replaceId && S.photos.length >= 3) { toast('Up to 3 photos: replace one instead'); break; }
       const b = await resizeImage(f); if (!(await canShow(b))) { toast('This photo format cannot be shown. Please choose a JPG or PNG.'); continue; } const id = 'p' + Date.now() + Math.random().toString(36).slice(2, 6); await DB.put(id, b);
-      if (replaceId) { const ix = S.photos.indexOf(replaceId); S.photos[ix] = id; S.media.meta[id] = { ...meta(replaceId), x: 50, y: 50 }; delete S.media.meta[replaceId]; ['bride', 'groom'].forEach(k => { if (S.media[k] === replaceId) S.media[k] = id; }); if (editId === replaceId) editId = id; }
-      else { S.photos.push(id); meta(id); }
-      added++;
+      const fp = await focal(b);
+      if (replaceId) { const ix = S.photos.indexOf(replaceId); S.photos[ix] = id; S.media.meta[id] = { cap: meta(replaceId).cap || '', fill: false, ...fp }; delete S.media.meta[replaceId]; ['bride', 'groom'].forEach(k => { if (S.media[k] === replaceId) S.media[k] = id; }); if (editId === replaceId) editId = id; }
+      else { S.photos.push(id); Object.assign(meta(id), fp); }
+      lastPhoto = S.photos.indexOf(id); added++;
     } else if (kind === 'mahal') {
-      if (!isImg(f)) { toast('Please choose a photo of the Mahal (JPG or PNG)'); continue; } const b = await resizeImage(f); if (!(await canShow(b))) { toast('This photo format cannot be shown. Please choose a JPG or PNG.'); continue; } const id = 'h' + Date.now(); await DB.put(id, b); S.mahal = id; meta(id); added++; break;
+      if (!isImg(f)) { toast('Please choose a photo of the Mahal (JPG or PNG)'); continue; } const b = await resizeImage(f); if (!(await canShow(b))) { toast('This photo format cannot be shown. Please choose a JPG or PNG.'); continue; } const id = 'h' + Date.now(); await DB.put(id, b); S.mahal = id; Object.assign(meta(id), await focal(b)); added++; break;
     } else {
       if (!isVid(f)) { toast('Please choose a video file'); continue; } if (!replaceId && S.videos.length >= 1) replaceId = S.videos[0]; if (f.size > 25e6) { toast('Video is too big: keep it under 25 MB (about 1 minute of 720p)'); continue; }
       const id = 'v' + Date.now(); await DB.put(id, f); const pst = await videoPoster(f); if (pst) await DB.put(id + '-poster', pst);
@@ -820,21 +856,32 @@ async function addFiles(files, kind, replaceId) {
     }
     if (replaceId) break;
   }
-  S.expired = false; save(); if (SRV()) syncMediaSoon(); renderMedia(); refreshPreview({ scene: kind === 'photo' ? 'photo' : kind === 'mahal' ? 'venue' : 'video' }); if (added) toast(replaceId ? 'Replaced' : added + ' added');
+  S.expired = false; save(); if (SRV()) syncMediaSoon(); renderMedia(); refreshPreview({ scene: kind === 'photo' ? 'photo' : kind === 'mahal' ? 'venue' : 'video', start: lastPhoto, reveal: added > 0 }); if (added) toast(kind === 'photo' ? 'Added: here is how it looks in the invitation' : replaceId ? 'Replaced' : added + ' added');
 }
 let editId = null, slotTarget = null;
-const slotCard = (u, o) => `<div class="slot ${o.sample ? 'is-sample' : ''} ${o.cls || ''}" ${o.attrs || ''}>${u ? (o.video ? `<video src="${u}" ${o.poster ? `poster="${o.poster}"` : ''} muted playsinline preload="metadata"></video>` : `<img src="${u}" alt="${esc(o.alt)}" style="object-position:${o.x ?? 50}% ${o.y ?? 50}%;${o.z > 1 ? `scale:${o.z};transform-origin:${o.x ?? 50}% ${o.y ?? 50}%;` : ''}" draggable="false">`) : `<div class="slot-empty">${ICON.up}<span>${esc(o.alt)}</span></div>`}${o.sample ? '<span class="smp">Sample</span>' : ''}${o.n ? `<span class="tn">${o.n}</span>` : ''}<div class="slot-acts">${o.acts}</div></div>`;
+const slotCard = (u, o) => `<div class="slot ${o.sample ? 'is-sample' : ''} ${o.cls || ''}" ${o.attrs || ''}>${u ? (o.video ? `<video src="${u}" ${o.poster ? `poster="${o.poster}"` : ''} muted playsinline preload="metadata"></video>` : (o.whole ? `<img class="bgblur" src="${u}" alt="" aria-hidden="true" draggable="false"><img class="whole" src="${u}" alt="${esc(o.alt)}" draggable="false">` : `<img src="${u}" alt="${esc(o.alt)}" style="object-position:${o.x ?? 50}% ${o.y ?? 50}%;${o.z > 1 ? `scale:${o.z};transform-origin:${o.x ?? 50}% ${o.y ?? 50}%;` : ''}" draggable="false">`)) : `<div class="slot-empty">${ICON.up}<span>${esc(o.alt)}</span></div>`}${o.sample ? '<span class="smp">Sample</span>' : ''}${o.n ? `<span class="tn">${o.n}</span>` : ''}<div class="slot-acts">${o.acts}</div></div>`;
 const LYICON = {"auto": "<rect x=\"6\" y=\"8\" width=\"28\" height=\"34\" rx=\"2\"/><path d=\"M14 25h12M20 19v12\"/>", "arch": "<path d=\"M4 40V22a5 5 0 0110 0v18zM15 40V16a5 5 0 0110 0v24zM26 40V22a5 5 0 0110 0v18z\"/>", "columns": "<rect x=\"4\" y=\"12\" width=\"9\" height=\"28\"/><rect x=\"15.5\" y=\"9\" width=\"9\" height=\"34\"/><rect x=\"27\" y=\"12\" width=\"9\" height=\"28\"/>", "sideby": "<rect x=\"4\" y=\"9\" width=\"17\" height=\"32\"/><rect x=\"23\" y=\"9\" width=\"13\" height=\"15\"/><rect x=\"23\" y=\"26\" width=\"13\" height=\"15\"/>", "cascade": "<rect x=\"4\" y=\"6\" width=\"18\" height=\"13\"/><rect x=\"11\" y=\"18\" width=\"18\" height=\"13\"/><rect x=\"18\" y=\"30\" width=\"18\" height=\"13\"/>", "ovals": "<ellipse cx=\"13\" cy=\"11\" rx=\"9\" ry=\"6\"/><ellipse cx=\"27\" cy=\"25\" rx=\"9\" ry=\"6\"/><ellipse cx=\"13\" cy=\"39\" rx=\"9\" ry=\"6\"/>", "fan": "<rect x=\"13\" y=\"14\" width=\"14\" height=\"20\" transform=\"rotate(-14 20 40)\"/><rect x=\"13\" y=\"12\" width=\"14\" height=\"20\"/><rect x=\"13\" y=\"14\" width=\"14\" height=\"20\" transform=\"rotate(14 20 40)\"/>", "collage": "<rect x=\"4\" y=\"6\" width=\"22\" height=\"16\" transform=\"rotate(-3 15 14)\"/><rect x=\"20\" y=\"20\" width=\"16\" height=\"12\" transform=\"rotate(4 28 26)\"/><rect x=\"7\" y=\"31\" width=\"20\" height=\"12\"/>", "stack": "<rect x=\"9\" y=\"8\" width=\"22\" height=\"15\" transform=\"rotate(-6 20 15)\"/><rect x=\"9\" y=\"17\" width=\"22\" height=\"15\" transform=\"rotate(4 20 24)\"/><rect x=\"9\" y=\"27\" width=\"22\" height=\"15\"/>", "polaroid": "<rect x=\"5\" y=\"8\" width=\"14\" height=\"17\"/><rect x=\"21\" y=\"14\" width=\"14\" height=\"17\"/><rect x=\"9\" y=\"27\" width=\"14\" height=\"17\"/>", "reel": "<rect x=\"4\" y=\"8\" width=\"32\" height=\"34\"/><path d=\"M4 19h32M4 31h32M8 8v34M32 8v34\"/>", "frame3d": "<path d=\"M8 10l22-3v36l-22-3z\"/>", "cinema": "<rect x=\"3\" y=\"14\" width=\"34\" height=\"22\"/>", "circle": "<circle cx=\"20\" cy=\"25\" r=\"14\"/><circle cx=\"20\" cy=\"25\" r=\"10\"/>", "filmstrip": "<rect x=\"4\" y=\"12\" width=\"32\" height=\"26\"/><path d=\"M4 16h32M4 34h32M14 16v18M26 16v18\"/>", "magazine": "<rect x=\"4\" y=\"8\" width=\"20\" height=\"34\"/><rect x=\"26\" y=\"8\" width=\"10\" height=\"16\"/><rect x=\"26\" y=\"26\" width=\"10\" height=\"16\"/>", "floating": "<rect x=\"5\" y=\"9\" width=\"12\" height=\"15\" transform=\"rotate(-8 11 16)\"/><rect x=\"22\" y=\"14\" width=\"13\" height=\"16\" transform=\"rotate(6 28 22)\"/><rect x=\"10\" y=\"28\" width=\"13\" height=\"14\"/>", "split": "<rect x=\"4\" y=\"8\" width=\"15\" height=\"34\"/><rect x=\"21\" y=\"8\" width=\"15\" height=\"34\"/>"};
 function renderLyPick(lk) {
   const cur = S.media.layout || 'auto', keys = ['auto', 'arch', 'columns', 'sideby', 'cascade', 'collage', 'stack', 'fan', 'ovals', 'polaroid', 'reel', 'frame3d', 'circle', 'filmstrip', 'magazine', 'floating', 'split', 'cinema'];
   $('#lyPick').innerHTML = keys.filter(k => k === 'auto' || C.LAYOUTS[k]).map(k => `<button type="button" class="lyt" data-ly="${k}" aria-pressed="${k === cur}" title="${esc(k === 'auto' ? 'Template default: ' + (C.LAYOUTS[lk.photo] || '') : C.LAYOUTS[k])}"><svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.3">${LYICON[k] || LYICON.auto}</svg><span>${esc(k === 'auto' ? 'Template' : C.LAYOUTS[k])}</span></button>`).join('');
 }
+// photos added before smart framing get their focal point (faces) found once, quietly
+let fpBusy = false;
+async function backfillFocal() {
+  if (fpBusy) return; fpBusy = true;
+  try {
+    let changed = false;
+    for (const id of [...S.photos, S.mahal].filter(Boolean)) { const m = S.media.meta[id]; if (!m || m.fp || m.fill) continue; const b = await DB.get(id); if (!b) continue; const { _w, _h, ...fp } = await focalPoint(b); if ((m.x ?? 50) === 50 && (m.y ?? 50) === 50) Object.assign(m, fp); else m.fp = 1; changed = true; }
+    if (changed) { save(); refreshPreview(); }
+  } finally { fpBusy = false; }
+}
 async function renderMedia() {
+  backfillFocal();
   const own = S.photos.length > 0, ids = own ? S.photos : SAMPLE.photos;
   const cards = [];
   for (let i = 0; i < 3; i++) {
     const id = ids[i], u = id ? await mediaURL(id) : null, m = id ? (S.media.meta[id] || {}) : {};
-    if (id && !isSample(id)) cards.push(slotCard(u, { alt: `Photo ${i + 1}`, n: i + 1, x: m.x, y: m.y, z: m.z, cls: editId === id ? 'sel' : '', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo" data-rep="${id}">Replace</button><button type="button" class="btn sm ghost" data-pedit="${id}">Adjust</button>${i ? `<button type="button" class="iconbtn" data-pmove="-1" aria-label="Move earlier">${ICON.left}</button>` : ''}<button type="button" class="iconbtn" data-rm="${id}" aria-label="Remove photo ${i + 1}">${ICON.x}</button>` }));
+    if (id && !isSample(id)) cards.push(slotCard(u, { alt: `Photo ${i + 1}`, n: i + 1, x: m.x, y: m.y, z: m.z, whole: !m.fill, cls: editId === id ? 'sel' : '', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo" data-rep="${id}">Replace</button><button type="button" class="btn sm ghost" data-pedit="${id}">Adjust</button>${i ? `<button type="button" class="iconbtn" data-pmove="-1" aria-label="Move earlier">${ICON.left}</button>` : ''}<button type="button" class="iconbtn" data-rm="${id}" aria-label="Remove photo ${i + 1}">${ICON.x}</button>` }));
     else if (id) cards.push(slotCard(u, { alt: `Sample photo ${i + 1}`, n: i + 1, sample: true, attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload your photo</button>` }));
     else cards.push(slotCard(null, { alt: 'Add another photo', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload</button>` }));
   }
@@ -842,7 +889,7 @@ async function renderMedia() {
   const vid = S.videos[0] || SAMPLE.video, vu = await mediaURL(vid), vp = await mediaURL(vid + '-poster');
   $('#videoSlot').innerHTML = slotCard(vu, { video: true, poster: vp, alt: 'Wedding video', sample: isSample(vid), cls: 'wide', acts: isSample(vid) ? `<button type="button" class="btn sm" data-slot="video">Upload your video</button>` : `<button type="button" class="btn sm" data-slot="video" data-rep="${vid}">Replace</button><button type="button" class="iconbtn" data-rm="${vid}" aria-label="Remove video">${ICON.x}</button>` });
   const mid = S.mahal || SAMPLE.mahal, mu = await mediaURL(mid), m2 = S.media.meta[mid] || {};
-  $('#mahalSlot').innerHTML = slotCard(mu, { alt: 'Mahal photograph', sample: isSample(mid), cls: 'wide', x: m2.x, y: m2.y, acts: isSample(mid) ? `<button type="button" class="btn sm" data-slot="mahal">Upload the Mahal photo</button>` : `<button type="button" class="btn sm" data-slot="mahal">Replace</button><button type="button" class="btn sm ghost" data-pedit="${mid}">Edit</button><button type="button" class="iconbtn" data-rm="${mid}" aria-label="Remove Mahal photo">${ICON.x}</button>` });
+  $('#mahalSlot').innerHTML = slotCard(mu, { alt: 'Mahal photograph', sample: isSample(mid), cls: 'wide', x: m2.x, y: m2.y, z: m2.fill ? m2.z : 1, whole: !isSample(mid) && !m2.fill, acts: isSample(mid) ? `<button type="button" class="btn sm" data-slot="mahal">Upload the Mahal photo</button>` : `<button type="button" class="btn sm" data-slot="mahal">Replace</button><button type="button" class="btn sm ghost" data-pedit="${mid}">Edit</button><button type="button" class="iconbtn" data-rm="${mid}" aria-label="Remove Mahal photo">${ICON.x}</button>` });
   $('#mediaCount').textContent = `${S.photos.length} of 3 photos, ${S.videos.length} of 1 video and ${S.mahal ? 1 : 0} of 1 Mahal photo uploaded. Until you upload your own, guests see the samples, marked "Sample".`;
   $('#privOk').checked = !!S.privacyOk;
   const t = byId(S.tpl), lk = look(t);
@@ -857,21 +904,22 @@ async function renderEditor() {
   const box = $('#pEdit');
   if (!editId || !(S.photos.includes(editId) || S.mahal === editId)) { box.hidden = true; editId = null; return; }
   const m = meta(editId), u = await mediaURL(editId); box.hidden = false;
-  const z = m.z || 1, isM = S.mahal === editId;
-  box.innerHTML = `<div class="cropwrap"><div class="crop ${isM ? 'wide' : ''}" id="cropBox" title="Drag the photo to move it inside the frame"><img src="${u}" alt="Photo being edited" draggable="false" style="object-position:${m.x}% ${m.y}%;scale:${z};transform-origin:${m.x}% ${m.y}%;object-fit:${m.fit === 'contain' ? 'contain' : 'cover'}"><span class="crop-grid" aria-hidden="true"></span><span class="crop-hint">Drag to move</span></div>
-      <label class="zoomin">Zoom <input type="range" id="zoomIn" min="1" max="3" step=".05" value="${z}"></label>
+  const fill = m.fill === true, z = fill ? (m.z || 1) : 1, isM = S.mahal === editId;
+  box.innerHTML = `<div class="cropwrap"><div class="crop ${isM ? 'wide' : ''} ${fill ? '' : 'whole'}" id="cropBox" title="${fill ? 'Drag the photo to move it inside the frame' : 'Drag to choose the zoom point (or pick Fill the frame to crop)'}">${fill ? '' : `<img class="bgblur" src="${u}" alt="" aria-hidden="true" draggable="false">`}<img class="cimg" src="${u}" alt="Photo being edited" draggable="false" style="${fill ? `object-position:${m.x}% ${m.y}%;scale:${z};transform-origin:${m.x}% ${m.y}%;object-fit:cover` : 'object-fit:contain'}"><span class="crop-grid" aria-hidden="true"></span>${fill ? '' : `<span class="crop-dot" style="left:${m.x}%;top:${m.y}%" aria-hidden="true"></span>`}<span class="crop-hint">${fill ? 'Drag to move' : 'Whole photo shown'}</span></div>
+      <label class="zoomin" ${fill ? '' : 'hidden'}>Zoom <input type="range" id="zoomIn" min="1" max="3" step=".05" value="${z}"></label>
       <div class="nudge">${[['up', 0, -5, 'M12 19V5M6 11l6-6 6 6'], ['left', -5, 0, 'M19 12H5M11 6l-6 6 6 6'], ['center', 'c', 'c', 'M12 12m-3 0a3 3 0 106 0a3 3 0 10-6 0'], ['right', 5, 0, 'M5 12h14M13 6l6 6-6 6'], ['down', 0, 5, 'M12 5v14M6 13l6 6 6-6']].map(([n, dx, dy, d]) => `<button type="button" class="iconbtn" data-nudge="${dx},${dy}" aria-label="${n === 'center' ? 'Centre the photo' : 'Move ' + n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${d}"/></svg></button>`).join('')}</div></div>
-    <div class="ped"><b>${isM ? 'Mahal photograph' : 'Photo ' + (S.photos.indexOf(editId) + 1)}</b><small class="mute">Drag the photo inside the frame, or use the arrows, and zoom in to fill it the way you like. Photos are never stretched.</small>
+    <div class="ped"><b>${isM ? 'Mahal photograph' : 'Photo ' + (S.photos.indexOf(editId) + 1)}</b><small class="mute">${fill ? 'Drag the photo inside the frame, or use the arrows, and zoom in to fill it the way you like.' : 'Your whole photo is shown in every frame, never cropped, with a soft blurred copy filling the edges. Faces are found automatically; drag to change the point the gentle zoom moves toward.'} Photos are never stretched.</small>
       <label>Caption<input id="capIn" value="${esc(m.cap || '')}" maxlength="80" placeholder="e.g. Our first trip together"></label>
-      <div class="seg">${[['cover', 'Fill the frame'], ['contain', 'Show whole photo']].map(([k, l]) => `<button type="button" data-fit="${k}" aria-pressed="${(m.fit || 'cover') === k}">${l}</button>`).join('')}</div>
+      <div class="seg">${[['whole', 'Show whole photo'], ['fill', 'Fill the frame (crops edges)']].map(([k, l]) => `<button type="button" data-fit="${k}" aria-pressed="${(fill ? 'fill' : 'whole') === k}">${l}</button>`).join('')}</div>
       <div class="seg">${[['bride', 'Bride portrait'], ['groom', 'Groom portrait']].map(([k, l]) => `<button type="button" data-role="${k}" aria-pressed="${S.media[k] === editId}">${l}</button>`).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm ghost" style="display:inline-flex">Replace photo<input type="file" accept="image/*" id="repIn" hidden></label><button type="button" class="btn sm" id="pDone">Done</button></div></div>`;
 }
 // photo framing: drag inside the frame (object-position), zoom with the slider (CSS scale around the same point)
 function applyCrop(live) {
-  if (!editId) return; const m = meta(editId), z = m.z || 1, img = $('#cropBox img');
+  if (!editId) return; const m = meta(editId), z = m.z || 1, img = $('#cropBox .cimg');
+  if (!m.fill) { const dot = $('#cropBox .crop-dot'); if (dot) { dot.style.left = m.x + '%'; dot.style.top = m.y + '%'; } if (!live) { save(); refreshPreview({ scene: S.mahal === editId ? 'venue' : 'photo', start: S.photos.indexOf(editId) }); } return; }
   if (img) { img.style.objectPosition = `${m.x}% ${m.y}%`; img.style.scale = z; img.style.transformOrigin = `${m.x}% ${m.y}%`; }
-  const th = $(`#photoSlots [data-pi="${S.photos.indexOf(editId)}"] img, #mahalSlot img`.replace(', #mahalSlot img', S.mahal === editId ? ', #mahalSlot img' : ''));
+  const th = S.mahal === editId ? $('#mahalSlot img:not(.bgblur)') : $(`#photoSlots [data-pi="${S.photos.indexOf(editId)}"] img:not(.bgblur)`);
   if (th) { th.style.objectPosition = `${m.x}% ${m.y}%`; th.style.scale = z > 1 ? z : ''; th.style.transformOrigin = `${m.x}% ${m.y}%`; }
   if (!live) { save(); refreshPreview({ scene: S.mahal === editId ? 'venue' : 'photo' }); }
 }
@@ -880,11 +928,13 @@ $('#mediaPane').addEventListener('pointerdown', e => {
   const cb = e.target.closest('#cropBox'); if (!cb || !editId) return;
   e.preventDefault(); cb.setPointerCapture(e.pointerId);
   const m = meta(editId), r = cb.getBoundingClientRect();
-  cropDrag = { x0: e.clientX, y0: e.clientY, mx: m.x, my: m.y, w: r.width, h: r.height, z: m.z || 1 };
+  cropDrag = { x0: e.clientX, y0: e.clientY, mx: m.x, my: m.y, w: r.width, h: r.height, l: r.left, t: r.top, z: m.z || 1, whole: !m.fill };
+  if (cropDrag.whole) { m.x = Math.round(Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100))); m.y = Math.round(Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100))); applyCrop(true); }
   cb.classList.add('dragging');
 });
 $('#mediaPane').addEventListener('pointermove', e => {
   if (!cropDrag || !editId) return; const m = meta(editId), k = 1.6 / cropDrag.z;
+  if (cropDrag.whole) { m.x = Math.round(Math.max(0, Math.min(100, (e.clientX - cropDrag.l) / cropDrag.w * 100))); m.y = Math.round(Math.max(0, Math.min(100, (e.clientY - cropDrag.t) / cropDrag.h * 100))); applyCrop(true); return; }
   m.x = Math.round(Math.max(0, Math.min(100, cropDrag.mx - (e.clientX - cropDrag.x0) / cropDrag.w * 100 * k)));
   m.y = Math.round(Math.max(0, Math.min(100, cropDrag.my - (e.clientY - cropDrag.y0) / cropDrag.h * 100 * k)));
   applyCrop(true);
@@ -901,7 +951,7 @@ $('#mediaPane').addEventListener('click', e => {
   if (r) { const id = r.dataset.rm; if (S.mahal === id) delete S.mahal; S.photos = S.photos.filter(x => x !== id); S.videos = S.videos.filter(x => x !== id); ['bride', 'groom'].forEach(k => { if (S.media[k] === id) delete S.media[k]; }); if (editId === id) editId = null; save(); renderMedia(); refreshPreview(); if (SRV()) syncMediaSoon(); toast(SRV() ? 'Removed' : 'Removed. Undo brings it back.'); return; }
   const mv = e.target.closest('[data-pmove]'); if (mv) { const i = +mv.closest('[data-pi]').dataset.pi, j = i + +mv.dataset.pmove; if (j < 0 || j >= S.photos.length) return; [S.photos[i], S.photos[j]] = [S.photos[j], S.photos[i]]; save(); renderMedia(); refreshPreview({ scene: 'photo' }); return; }
   const ed = e.target.closest('[data-pedit]'); if (ed) { editId = ed.dataset.pedit; renderMedia(); $('#pEdit').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
-  const fit = e.target.closest('[data-fit]'); if (fit && editId) { meta(editId).fit = fit.dataset.fit; save(); renderEditor(); refreshPreview({ scene: 'photo' }); return; }
+  const fit = e.target.closest('[data-fit]'); if (fit && editId) { const m = meta(editId); m.fill = fit.dataset.fit === 'fill'; delete m.fit; save(); renderEditor(); renderMedia(); refreshPreview({ scene: S.mahal === editId ? 'venue' : 'photo', start: S.photos.indexOf(editId) }); return; }
   const role = e.target.closest('[data-role]'); if (role && editId) { const k = role.dataset.role; S.media[k] = S.media[k] === editId ? undefined : editId; save(); renderMedia(); refreshPreview({ scene: 'couple' }); return; }
   if (e.target.closest('#pDone')) { editId = null; renderMedia(); return; }
   const lyb = e.target.closest('[data-ly]'); if (lyb) { S.media.layout = lyb.dataset.ly; $('#lySel').value = S.media.layout; save(); renderLyPick(look(byId(S.tpl))); refreshPreview({ scene: 'photo' }); return; }
