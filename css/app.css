@@ -301,7 +301,7 @@ main,nav,footer{position:relative;z-index:1}
 .mini{position:relative;border-radius:14px;overflow:hidden;cursor:pointer;border:3px solid transparent}
 .mini[aria-pressed=true]{border-color:var(--brand)}
 .mini .phone{border-width:3px;border-radius:12px;pointer-events:none}
-.mini span{display:block;font-size:12px;font-weight:600;padding:4px 2px;line-height:1.2}
+.mini>span{display:block;font-size:12px;font-weight:600;padding:4px 2px;line-height:1.2}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
 .thumbs div{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--bg2);animation:dpop2 .4s}
 @keyframes dpop2{from{transform:scale(.6);opacity:0}}

@@ -25,24 +25,34 @@
   const m = location.hash.match(/^#i\/([a-z0-9-]{6,60})$/);
   if (m) BE.guestSlug = m[1];
 
+  // stay signed in: one refresh at a time (two parallel refreshes with the same token made the second fail and signed the
+  // couple out), and a network failure never signs anyone out; only the server saying the sign-in is invalid does
+  let refreshing = null;
   async function token() {
     if (!sess) return null;
     if (sess.expires_at - 60 < Date.now() / 1e3) {
-      const r = await fetch(`${URL0}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: sess.refresh_token }) });
-      if (!r.ok) { clearSession(); return null; }
-      const j = await r.json();
-      sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1e3) + j.expires_in };
-      localStorage.setItem(SKEY, JSON.stringify(sess));
+      refreshing = refreshing || (async () => {
+        try {
+          const r = await fetch(`${URL0}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: sess.refresh_token }) });
+          if (r.status === 400 || r.status === 401 || r.status === 403) { clearSession(); return; }
+          if (!r.ok) return;
+          const j = await r.json();
+          sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1e3) + j.expires_in };
+          localStorage.setItem(SKEY, JSON.stringify(sess));
+        } catch (e) { /* offline: keep the session and try again next time */ }
+      })().finally(() => { refreshing = null; });
+      await refreshing;
+      if (!sess) return null;
     }
     return sess.access_token;
   }
-  function clearSession() { sess = null; BE.user = null; BE.role = 'anon'; localStorage.removeItem(SKEY); localStorage.removeItem(IKEY); BE.invId = null; }
+  function clearSession() { sess = null; BE.user = null; BE.role = 'anon'; localStorage.removeItem(SKEY); localStorage.removeItem(IKEY); localStorage.removeItem('invitereel.user'); BE.invId = null; }
 
   async function api(path, { method = 'GET', body, auth = true, prefer } = {}) {
     const t = auth ? await token() : null;
     const r = await fetch(URL0 + path, { method, headers: { apikey: KEY, authorization: 'Bearer ' + (t || KEY), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
-    if (!r.ok) { if (r.status === 401 && auth) clearSession(); throw new Error((data && (data.message || data.msg || data.error_description || data.error)) || ('server error ' + r.status)); }
+    if (!r.ok) { if (r.status === 401 && auth) clearSession(); const er = new Error((data && (data.message || data.msg || data.error_description || data.error)) || ('server error ' + r.status)); er.status = r.status; throw er; }
     return data;
   }
   const rpc = (fn, args = {}, auth = true) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args, auth });
@@ -54,7 +64,12 @@
       const u = await api('/auth/v1/user');
       BE.user = { id: u.id, email: u.email, name: (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || u.email, avatar: u.user_metadata && u.user_metadata.avatar_url };
       BE.role = await rpc('my_role');
-    } catch (e) { clearSession(); }
+      localStorage.setItem('invitereel.user', JSON.stringify({ user: BE.user, role: BE.role }));
+    } catch (e) {
+      // signed out only when the server says so (401/403); on a weak connection keep the couple signed in
+      if (e.status === 401 || e.status === 403) clearSession();
+      else if (sess) { try { const c = JSON.parse(localStorage.getItem('invitereel.user')); if (c && c.user) { BE.user = c.user; BE.role = c.role || 'couple'; } } catch (x) { } }
+    }
     return BE.user;
   };
   BE.signIn = (back = '#create') => {

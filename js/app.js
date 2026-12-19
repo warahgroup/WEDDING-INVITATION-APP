@@ -572,7 +572,7 @@ $('#tgrid').addEventListener('click', e => {
   const p = e.target.closest('[data-tpl]'); if (p) openPreview(p.dataset.tpl);
 });
 $('#tgrid').addEventListener('keydown', e => { const p = e.target.closest('[data-tpl]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPreview(p.dataset.tpl); } });
-function useTpl(id) { S.tpl = id; save(); location.hash = 'create'; step = 1; toast(byId(id).name + ' selected'); }
+function useTpl(id) { S.tpl = id; save(); step = 1; try { localStorage.setItem('invitereel.step', 1); } catch (e) { } location.hash = 'create'; toast(byId(id).name + ' selected'); }
 let dlgFilm;
 function openPreview(id, final) {
   $('#dlg').classList.toggle('final', !!final); $('#dlgUse').textContent = final ? 'This is your invitation: open the guest view' : 'Use this template';
@@ -589,7 +589,10 @@ const PANES = ['Template', 'Couple', 'Functions', 'Photos and video', 'Music', '
 const ORDER = [0, 1, 2, 3, 4, 7]; // the main path; panes 5 and 6 are optional, opened from Finish
 const STEPS = ORDER.map(i => PANES[i]);
 const SICON = ['tpl', 'heart', 'clock', 'photo', 'music', 'film', 'custom', 'check'];
-let step = 0, prevFilm, prevT, prevFirst = true, lastPrev = {};
+let step = (() => { const n = +localStorage.getItem('invitereel.step'); return n >= 0 && n <= 7 ? n : 0; })(), prevFilm, prevT, prevFirst = true, lastPrev = {};
+// each builder step is a history entry, so the phone's Back button goes to the previous step, not out of the app
+const pushStep = pi => { try { localStorage.setItem('invitereel.step', pi); } catch (e) { } if (location.hash === '#create' && (history.state || {}).step !== pi) history.pushState({ step: pi }, '', '#create'); };
+addEventListener('popstate', e => { if (location.hash === '#create' && e.state && typeof e.state.step === 'number' && $('#create').classList.contains('on') && e.state.step !== step) { step = e.state.step; try { localStorage.setItem('invitereel.step', step); } catch (x) { } renderSteps(); window.scrollTo({ top: 0 }); } });
 // guided editor: one option at a time, what it changes, its controls, live preview, save, back and next
 const STEP_INFO = [
   ['Choose the look of your whole invitation. Your details stay when you switch.', 'template'],
@@ -618,9 +621,9 @@ function renderSteps() {
   $('#steps [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   if (step === 4) renderMusic(); if (step === 5) renderScenes(); if (step === 6) renderStudio();
 }
-$('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { step = +b.dataset.step; renderSteps(); } });
+$('#steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { step = +b.dataset.step; pushStep(step); renderSteps(); } });
 const saveStep = async quiet => { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } if (SRV()) { try { await syncMedia(); await BE.saveInvitation(S, step === 7 && S.privacyOk2 ? { publish: true } : {}); if (step === 7) renderShare(); } catch (err) { toast('Saved on this device. Server: ' + err.message); return false; } } doneSteps.add(step); localStorage.setItem('invitereel.done', JSON.stringify([...doneSteps])); const sm = $('#savedMark'); if (sm) { sm.textContent = 'Saved'; } if (!quiet) toast('Saved'); return true; };
-const goStep = async pi => { await saveStep(true); step = pi; renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+const goStep = async pi => { await saveStep(true); step = pi; pushStep(pi); renderSteps(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('#stepNav').addEventListener('click', async e => {
   if (e.target.closest('#stepNext')) { const pos = ORDER.indexOf(step); goStep(ORDER[pos + 1]); }
   if (e.target.closest('#finPreview2')) { await saveStep(true); openPreview(S.tpl, true); }
@@ -630,23 +633,59 @@ $('#create').addEventListener('click', e => {
   const g = e.target.closest('[data-goto]'); if (g) goStep(+g.dataset.goto);
 });
 // live preview: re-renders quickly and stays on the scene being edited
-const prevShown = () => { const ph = $('#prevPhone'); return !!(ph && ph.offsetParent && !matchMedia('(max-width:900px)').matches); };
-
+const prevShown = () => { const ph = $('#prevPhone'); return !!(ph && ph.offsetParent); };
+const isPhone = () => matchMedia('(max-width:900px)').matches;
+// phones: the live preview sits in the page at the top of the form and scrolls away with it. While it is off screen it
+// is paused, and edits only mark it out of date: it is rebuilt once it is back in view (this kept phones from hanging)
+let prevOnScreen = true, prevDirty = null, prevAutoPaused = false, prevTok = 0;
+const sideIO = new IntersectionObserver(es => es.forEach(e => {
+  prevOnScreen = e.isIntersecting;
+  if (!prevOnScreen) { if (prevFilm && !prevFilm.paused) { prevFilm.pause(); prevAutoPaused = true; } return; }
+  if (prevDirty) { const o = prevDirty; prevDirty = null; refreshPreview({ ...o, now: true }); }
+  else if (prevFilm && prevAutoPaused) { prevAutoPaused = false; prevFilm.resume(); }
+}), { rootMargin: '80px' });
+function placePreview() {
+  const side = $('.side'), guide = $('#guide'); if (!side || !guide) return;
+  if (isPhone()) { if (side.previousElementSibling !== guide) guide.after(side); }
+  else if (side.parentElement !== $('.builder')) $('.builder').appendChild(side);
+}
+const dropHost = h => { if (h && h.parentNode) h.parentNode.removeChild(h); };
 const refreshPreview = (opts = {}) => {
   clearTimeout(prevT);
   if (opts.scene) lastPrev = { scene: opts.scene, start: opts.start };
   prevT = setTimeout(() => {
-    // phones: no floating preview (it covered buttons and slowed the phone). The Preview button opens it full size.
-    if (!prevShown()) { prevFilm?.destroy(); prevFilm = null; if ($('#dlg').open && dlgFilm && dlgFilm.o.mine) { const o = dlgFilm.o; dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), o); dlgFilm.render().then(() => dlgScene(opts.scene || lastPrev.scene, opts.start ?? lastPrev.start)); } if (opts.reveal) revealPreview(); return; }
+    placePreview();
+    if (!prevShown()) { prevFilm?.destroy(); prevFilm = null; return; }
+    if (isPhone() && !prevOnScreen && !opts.reveal) { prevDirty = { ...(prevDirty || {}), ...opts }; return; }
     const keepK = prevFilm && prevFilm.scenes && prevFilm.scenes[prevFilm.i] ? prevFilm.scenes[prevFilm.i].k : null;
-    prevFilm?.destroy(); prevFilm = new Film($('#prevPhone'), { opening: prevFirst || opts.opening ? 'auto' : false, player: true });
-    prevFirst = false;
-    prevFilm.render().then(() => { if (opts.start >= 0) prevFilm.startPhoto = opts.start; if (opts.reveal) revealPreview(); if (opts.scene) previewScene(opts.scene); else if (keepK && !opts.opening && prevFilm.scenes) { const ix = prevFilm.scenes.findIndex(s => s.k === keepK); if (ix > 0) prevFilm.go(ix); } });
-    if ($('#dlg').open && dlgFilm && !dlgFilm.o.tpl) { const o = { opening: false, final: dlgFilm.o.final, mine: dlgFilm.o.mine }; dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), o); dlgFilm.render(); }
-  }, opts.now ? 0 : 140);
+    const tok = ++prevTok, oldHost = $('#prevPhone'), old = prevFilm, side = oldHost.parentElement;
+    if (!old || !oldHost.querySelector('.film')) { // first showing: nothing to blink from, draw straight away
+      $$('.phone.pbuf', side).forEach(dropHost);
+      const f0 = prevFilm = new Film(oldHost, { opening: prevFirst || opts.opening ? 'auto' : false, player: true }); prevFirst = false; prevAutoPaused = false;
+      f0.render().then(() => { if (f0 !== prevFilm) return; if (opts.start >= 0) f0.startPhoto = opts.start; if (opts.scene) previewScene(opts.scene); if (opts.reveal) revealPreview(); });
+      return;
+    }
+    // build the new preview behind the old one and swap only when it is ready, so edits never make it blink
+    $$('.phone.pbuf', side).forEach(dropHost);
+    const nh = document.createElement('div'); nh.className = oldHost.className + ' pbuf';
+    nh.style.cssText = `position:absolute;left:${oldHost.offsetLeft}px;top:${oldHost.offsetTop}px;width:${oldHost.offsetWidth}px;height:${oldHost.offsetHeight}px;margin:0;opacity:0;pointer-events:none;z-index:2`;
+    side.appendChild(nh);
+    const nf = new Film(nh, { opening: prevFirst || opts.opening ? 'auto' : false, player: true });
+    prevFirst = false; prevAutoPaused = false;
+    nf.render().then(async () => {
+      if (tok !== prevTok) { nf.destroy(); dropHost(nh); return; }
+      if (opts.start >= 0) nf.startPhoto = opts.start;
+      await Promise.race([Promise.all([...nh.querySelectorAll('img[src]')].slice(0, 8).map(im => im.decode ? im.decode().catch(() => { }) : 0)), new Promise(r => setTimeout(r, 700))]);
+      if (tok !== prevTok) { nf.destroy(); dropHost(nh); return; }
+      old?.destroy(); dropHost(oldHost); nh.removeAttribute('style'); nh.classList.remove('pbuf'); nh.id = 'prevPhone'; prevFilm = nf;
+      if (opts.scene) previewScene(opts.scene); else if (keepK && !opts.opening && nf.scenes) { const ix = nf.scenes.findIndex(x => x.k === keepK); if (ix > 0) nf.go(ix); }
+      if (opts.reveal) revealPreview();
+    });
+    if ($('#dlg').open && dlgFilm && !dlgFilm.o.tpl) { const o = { opening: false, final: dlgFilm.o.final }; dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), o); dlgFilm.render(); }
+  }, opts.now ? 0 : 260);
 };
-// after an upload, bring the live preview into view (on phones it sits below the form) so the new photo is seen in its transition
-function revealPreview() { const ph = $('#prevPhone'); if (!ph) return; if (!prevShown()) { const f = $('#fab'); if (f) { f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); } setTimeout(() => toast('Tap Preview to see it in your invitation'), 2800); return; } const r = ph.getBoundingClientRect(); if (r.width && (r.bottom < 60 || r.top > innerHeight - 120)) ph.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); ph.classList.remove('justadded'); void ph.offsetWidth; ph.classList.add('justadded'); }
+// after an upload, bring the live preview into view so the new photo is seen in its transition
+function revealPreview() { const ph = $('#prevPhone'); if (!ph) return; const r = ph.getBoundingClientRect(); if (r.width && (r.bottom < 60 || r.top > innerHeight - 120)) ph.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: isPhone() ? 'start' : 'center' }); ph.classList.remove('justadded'); void ph.offsetWidth; ph.classList.add('justadded'); }
 function previewScene(k) { if (!prevFilm || !prevFilm.scenes) return; const ix = prevFilm.scenes.findIndex(s => s.k === k); if (ix >= 0) prevFilm.go(ix); else toast('This scene is hidden: it needs content (photos, video, parents or venues)'); }
 
 function renderBuilder(fromHistory) {
@@ -1268,8 +1307,8 @@ function renderAcct() {
 }
 document.addEventListener('click', async e => {
   const si = e.target.closest('[data-signin]'); if (si && window.BE && BE.ready) { BE.signIn(si.dataset.signin); return; }
-  if (e.target.closest('#signOutLocal')) { localStorage.removeItem(ACC_KEY); toast('Signed out'); location.hash = 'home'; renderAcct(); return; }
-  if (e.target.closest('#signOut')) { await BE.signOut(); toast('Signed out'); location.hash = 'home'; location.reload(); }
+  if (e.target.closest('#signOutLocal')) { localStorage.removeItem(ACC_KEY); localStorage.removeItem('invitereel.lastView'); toast('Signed out'); location.hash = 'home'; renderAcct(); return; }
+  if (e.target.closest('#signOut')) { localStorage.removeItem('invitereel.lastView'); await BE.signOut(); toast('Signed out'); location.hash = 'home'; location.reload(); }
 });
 
 async function renderAdmin() {
@@ -1407,7 +1446,12 @@ const VIEWS = ['home', 'templates', 'create', 'invite', 'dashboard', 'privacy', 
 function route() {
   let v = GUESTLINK ? 'invite' : VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   if (!GUESTLINK && ['create', 'dashboard'].includes(v) && !hasAccount()) { sessionStorage.setItem('invitereel.after', '#' + v); history.replaceState(null, '', '#signup'); v = 'signup'; }
+  // already signed in (for example after pressing Back past the sign-in): skip the sign-up page
+  if (!GUESTLINK && v === 'signup' && hasAccount()) { const back = sessionStorage.getItem('invitereel.after') || '#create'; sessionStorage.removeItem('invitereel.after'); history.replaceState(null, '', back); v = back.slice(1); }
   if (location.hash.startsWith('#h-')) return;
+  if (!GUESTLINK && ['create', 'dashboard'].includes(v)) { try { localStorage.setItem('invitereel.lastView', v); } catch (e) { } }
+  if (v === 'create' && history.state && typeof history.state.step === 'number') step = history.state.step;
+  else if (v === 'create' && !history.state) history.replaceState({ step }, '', '#create');
   const gated = window.BE && BE.ready && !BE.user && ['admin', 'review'].includes(v);
   $$('.view').forEach(el => el.classList.toggle('on', el.id === v));
   $$('nav.top .links a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v) || a.removeAttribute('aria-current'));
@@ -1430,14 +1474,8 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-// phones: Preview opens the couple's own invitation full size, on the scene they were last editing
-function dlgScene(k, start) { if (!dlgFilm || !dlgFilm.scenes) return; const ix = dlgFilm.scenes.findIndex(s => s.k === k); if (ix >= 0) { if (k === 'photo' && start >= 0) dlgFilm.startPhoto = start; dlgFilm.go(ix); } }
-$('#fab').addEventListener('click', () => {
-  const d = $('#dlg'); d.classList.remove('final'); $('#dlgUse').textContent = 'Close preview'; $('#dlgUse').dataset.use = '';
-  dlgFilm?.destroy(); dlgFilm = new Film($('#dlgPhone'), { mine: true, opening: false }); dlgFilm.render().then(() => dlgScene(lastPrev.scene, lastPrev.start));
-  d.showModal ? d.showModal() : d.setAttribute('open', '');
-});
-matchMedia('(max-width:900px)').addEventListener?.('change', () => refreshPreview());
+matchMedia('(max-width:900px)').addEventListener?.('change', () => refreshPreview({ now: true }));
+if ($('.side')) sideIO.observe($('.side'));
 (async () => {
   document.body.classList.toggle('guest-link', GUESTLINK);
   if (EMBED) {
@@ -1455,6 +1493,8 @@ matchMedia('(max-width:900px)').addEventListener?.('change', () => refreshPrevie
       } catch (err) { toast('Could not load your invitation: ' + err.message); }
     }
   }
+  // reopening the site (no page in the address): a signed-in couple goes straight back to where they were
+  if (!location.hash && hasAccount()) { const lv = localStorage.getItem('invitereel.lastView'); if (lv === 'create' || lv === 'dashboard') history.replaceState(lv === 'create' ? { step } : null, '', '#' + lv); }
   await enforceDelete(); await gcMedia(); Hist.init(); route();
 })();
 }
