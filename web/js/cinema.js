@@ -10,6 +10,7 @@
   /* ---------- device tier ---------- */
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tier = (() => { const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4; return (c <= 4 || m <= 2) ? 'lite' : 'full'; })();
+  if (tier === 'lite') document.documentElement.classList.add('lite');
 
   /* ================= OPENINGS ================= */
   // each: html(ctx) -> markup inside .op ; run(op, ctx) -> Promise

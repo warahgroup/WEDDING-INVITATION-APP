@@ -144,9 +144,11 @@ const lastDate = () => S.functions.map(f => f.date).filter(Boolean).sort().pop()
 const weddingDate = () => (mainFn() || {}).date || lastDate();
 const deleteDate = () => addDays(weddingDate(), 3);
 const todayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return today(); } };
-const usePhotos = () => S.expired ? [] : (S.photos.length ? S.photos : SAMPLE.photos);
-const useVideo = () => S.expired ? null : (S.videos[0] || SAMPLE.video);
-const useMahal = () => S.expired ? null : (S.mahal || SAMPLE.mahal);
+// real = what guests see (guest link, guest view, final preview): a step the couple skipped is simply left out, never
+// filled with the sample photos, video or Mahal photo. The builder's live preview still shows samples, marked "Sample".
+const usePhotos = real => S.expired ? [] : (S.photos.length ? S.photos : real ? [] : SAMPLE.photos);
+const useVideo = real => S.expired ? null : (S.videos[0] || (real ? null : SAMPLE.video));
+const useMahal = real => S.expired ? null : (S.mahal || (real ? null : SAMPLE.mahal));
 const fmtDate = (iso, lang = 'en') => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); try { return new Date(y, m - 1, d).toLocaleDateString(lang === 'en' ? 'en-IN' : lang + '-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } };
 const fmtTime = (t, lang = 'en') => { if (!t) return ''; const [h, m] = t.split(':').map(Number); try { return new Date(2000, 0, 1, h, m).toLocaleTimeString(lang === 'en' ? 'en-IN' : lang + '-IN', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return t; } };
 const datePart = (iso, lang, o) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); try { return new Date(y, m - 1, d).toLocaleDateString(lang === 'en' ? 'en-IN' : lang + '-IN', o); } catch (e) { return ''; } };
@@ -329,7 +331,7 @@ class Film {
     const sec = (txt, cls = 's-small') => txt ? `<div class="${cls}">${esc(txt)}</div>` : '';
     const out = [];
     const cfgs = (S.scenes || DEF_SCENES.map(k => ({ k, on: true }))).filter(s => s.on !== false);
-    const photoIds = usePhotos().slice(0, 3), vid = useVideo(), mahalId = useMahal();
+    const real = !!(this.o.guest || this.o.final), photoIds = usePhotos(real).slice(0, 3), vid = useVideo(real), mahalId = useMahal(real);
     const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 45, z: m.fill ? (m.z || 1) : 1, fill: isSample(id) || m.fill === true, cap: m.cap } : null; }))).filter(Boolean);
     photos.forEach(p => { const im = new Image(); im.decoding = 'async'; im.src = p.u; (this.pre = this.pre || []).push(im); });
     const video = !this.o.mini && vid ? await mediaURL(vid) : null;
@@ -371,7 +373,7 @@ class Film {
     const lk = this.lk = look(t, this.o.pure || (this.o.tpl && this.o.tpl !== S.tpl));
     const langs = [lang, S.lang2, ...textLangs()];
     const scenes = this.scenes = await this.buildScenes();
-    const hero = await heroPhoto(this.o.mini);
+    const hero = await heroPhoto(this.o.mini, !!(this.o.guest || this.o.final));
     if (this.dead) return;
     const sp = S.speed || 1, w = lk.w;
     const front = lk.front ? frontHTML(w, lk.p) : '';
@@ -512,15 +514,15 @@ function frontHTML(w, p) {
   return ['top', 'bottom', 'left', 'right', 'tl', 'tr', 'bl', 'br'].map(k => { let f = w.front[k], m = ''; if (f === 'mirror') { f = k === 'right' ? w.front.left : w.front.tl; m = ' mir'; } return f ? `<div class="fr-${k}${m}">${f(p)}</div>` : ''; }).join('');
 }
 // the couple photo shown behind the cover and closing scenes
-async function heroPhoto(mini) {
+async function heroPhoto(mini, real) {
   if (mini || S.design.hero === false || S.expired) return null;
-  const id = [S.media.cover, S.media.bride, ...usePhotos()].find(x => x && (S.photos.includes(x) || isSample(x)));
+  const id = [S.media.cover, S.media.bride, ...usePhotos(real)].find(x => x && (S.photos.includes(x) || (!real && isSample(x))));
   const u = id && await mediaURL(id), m = S.media.meta[id] || {}; return u ? { u, m, fill: isSample(id) || m.fill === true } : null;
 }
 function miniHTML(t) {
   const lk = look(t, true), w = lk.w;
   const front = frontHTML(w, lk.p);
-  return `<div class="notch"></div><div class="film${w.lux ? ' lux' : ''} plate-${lk.plate}" style="${tvars(lk, ['en'])}"><div class="lyr back"><div class="px">${w.back ? w.back(lk.p) : ''}</div></div><div class="lyr mid"><div class="px">${w.mid ? w.mid(lk.p) : art(t)}</div></div><div class="scenes"><section class="scene on" style="justify-content:flex-start;padding-top:26%"><div class="sc" style="padding:3cqw 4cqw;gap:.6cqh"><div class="s-mid ta-${lk.ta === 'hand' || lk.ta === 'kinetic' || lk.ta === 'word' ? 'rise' : lk.ta}" style="font-size:9cqw">${C.reveal('Meena', 'rise')}</div><div class="s-amp" style="font-size:5cqw">&amp;</div><div class="s-mid ta-rise" style="font-size:9cqw">${C.reveal('Karthik', 'rise', .5)}</div></div></section></div><div class="lyr front"><div class="px">${front}</div></div><div class="grade">${C.grade((w.grade || []).filter(g => g !== 'grain' && g !== 'flicker'))}</div></div>`;
+  return `<div class="notch"></div><div class="film mf${w.lux ? ' lux' : ''} plate-${lk.plate}" style="${tvars(lk, ['en'])}"><div class="lyr back"><div class="px">${w.back ? w.back(lk.p) : ''}</div></div><div class="lyr mid"><div class="px">${w.mid ? w.mid(lk.p) : art(t)}</div></div><div class="scenes"><section class="scene on" style="justify-content:flex-start;padding-top:26%"><div class="sc" style="padding:3cqw 4cqw;gap:.6cqh"><div class="s-mid ta-${lk.ta === 'hand' || lk.ta === 'kinetic' || lk.ta === 'word' ? 'rise' : lk.ta}" style="font-size:9cqw">${C.reveal('Meena', 'rise')}</div><div class="s-amp" style="font-size:5cqw">&amp;</div><div class="s-mid ta-rise" style="font-size:9cqw">${C.reveal('Karthik', 'rise', .5)}</div></div></section></div><div class="lyr front"><div class="px">${front}</div></div><div class="grade">${C.grade((w.grade || []).filter(g => g !== 'grain' && g !== 'flicker'))}</div></div>`;
 }
 const pauseObs = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused-all', !e.isIntersecting)), { rootMargin: '100px' });
 
@@ -575,10 +577,10 @@ let dlgFilm;
 function openPreview(id, final) {
   $('#dlg').classList.toggle('final', !!final); $('#dlgUse').textContent = final ? 'This is your invitation: open the guest view' : 'Use this template';
   const d = $('#dlg'); $('#dlgUse').dataset.use = id;
-  dlgFilm?.destroy(); dlgFilm = new Film($('#dlgPhone'), { tpl: id }); dlgFilm.render();
+  dlgFilm?.destroy(); dlgFilm = new Film($('#dlgPhone'), final ? { final: true } : { tpl: id }); dlgFilm.render();
   d.showModal ? d.showModal() : d.setAttribute('open', '');
 }
-$('#dlgUse').addEventListener('click', e => { const fin = $('#dlg').classList.contains('final'); $('#dlg').close(); if (fin) location.hash = 'invite'; else useTpl(e.target.dataset.use); });
+$('#dlgUse').addEventListener('click', e => { const fin = $('#dlg').classList.contains('final'); $('#dlg').close(); if (!fin && !e.target.dataset.use) return; if (fin) location.hash = 'invite'; else useTpl(e.target.dataset.use); });
 $('#dlgClose').addEventListener('click', () => { dlgFilm?.destroy(); $('#dlg').close(); });
 $('#dlg').addEventListener('close', () => dlgFilm?.destroy());
 
@@ -587,7 +589,7 @@ const PANES = ['Template', 'Couple', 'Functions', 'Photos and video', 'Music', '
 const ORDER = [0, 1, 2, 3, 4, 7]; // the main path; panes 5 and 6 are optional, opened from Finish
 const STEPS = ORDER.map(i => PANES[i]);
 const SICON = ['tpl', 'heart', 'clock', 'photo', 'music', 'film', 'custom', 'check'];
-let step = 0, prevFilm, prevT, prevFirst = true;
+let step = 0, prevFilm, prevT, prevFirst = true, lastPrev = {};
 // guided editor: one option at a time, what it changes, its controls, live preview, save, back and next
 const STEP_INFO = [
   ['Choose the look of your whole invitation. Your details stay when you switch.', 'template'],
@@ -610,7 +612,7 @@ function renderSteps() {
   const nextP = extra ? 7 : ORDER[pos + 1];
   $('#stepNav').innerHTML = extra ? `<button class="btn ghost" type="button" data-goto="7">${NAVI.back}Back to Finish</button><span class="saved" id="savedMark"></span>`
     : `<button class="btn ghost" type="button" data-nav="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Back">${NAVI.back}<span>Back</span></button><span class="saved" id="savedMark">Saved automatically</span>${nextP !== undefined ? `<button class="btn" type="button" id="stepNext"><span>Next: ${esc(PANES[nextP])}</span>${NAVI.next}</button>` : `<button class="btn" type="button" id="finPreview2">${SVGI('film')}<span>Watch full preview</span></button>`}`;
-  if (STEP_INFO[step][1] && prevFilm && prevFilm.scenes) previewScene(STEP_INFO[step][1]);
+  if (STEP_INFO[step][1]) { lastPrev = { scene: STEP_INFO[step][1] }; if (prevFilm && prevFilm.scenes) previewScene(STEP_INFO[step][1]); }
   $$('#create .pane').forEach((p, i) => p.classList.toggle('on', i === step));
   if (step === 7) renderShare();
   $('#steps [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
@@ -628,18 +630,23 @@ $('#create').addEventListener('click', e => {
   const g = e.target.closest('[data-goto]'); if (g) goStep(+g.dataset.goto);
 });
 // live preview: re-renders quickly and stays on the scene being edited
+const prevShown = () => { const ph = $('#prevPhone'); return !!(ph && ph.offsetParent && !matchMedia('(max-width:900px)').matches); };
+
 const refreshPreview = (opts = {}) => {
   clearTimeout(prevT);
+  if (opts.scene) lastPrev = { scene: opts.scene, start: opts.start };
   prevT = setTimeout(() => {
+    // phones: no floating preview (it covered buttons and slowed the phone). The Preview button opens it full size.
+    if (!prevShown()) { prevFilm?.destroy(); prevFilm = null; if ($('#dlg').open && dlgFilm && dlgFilm.o.mine) { const o = dlgFilm.o; dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), o); dlgFilm.render().then(() => dlgScene(opts.scene || lastPrev.scene, opts.start ?? lastPrev.start)); } if (opts.reveal) revealPreview(); return; }
     const keepK = prevFilm && prevFilm.scenes && prevFilm.scenes[prevFilm.i] ? prevFilm.scenes[prevFilm.i].k : null;
     prevFilm?.destroy(); prevFilm = new Film($('#prevPhone'), { opening: prevFirst || opts.opening ? 'auto' : false, player: true });
     prevFirst = false;
     prevFilm.render().then(() => { if (opts.start >= 0) prevFilm.startPhoto = opts.start; if (opts.reveal) revealPreview(); if (opts.scene) previewScene(opts.scene); else if (keepK && !opts.opening && prevFilm.scenes) { const ix = prevFilm.scenes.findIndex(s => s.k === keepK); if (ix > 0) prevFilm.go(ix); } });
-    if ($('#dlg').open && dlgFilm && !dlgFilm.o.tpl) { dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), { opening: false }); dlgFilm.render(); }
+    if ($('#dlg').open && dlgFilm && !dlgFilm.o.tpl) { const o = { opening: false, final: dlgFilm.o.final, mine: dlgFilm.o.mine }; dlgFilm.destroy(); dlgFilm = new Film($('#dlgPhone'), o); dlgFilm.render(); }
   }, opts.now ? 0 : 140);
 };
 // after an upload, bring the live preview into view (on phones it sits below the form) so the new photo is seen in its transition
-function revealPreview() { const ph = $('#prevPhone'); if (!ph) return; const sd = $('.side'), pb = $('#pipSize'); if (sd && pb && pb.offsetParent && !sd.classList.contains('big') && sd.getBoundingClientRect().width < 150) { sd.classList.add('big'); pb.textContent = 'Smaller'; } const r = ph.getBoundingClientRect(); if (r.width && (r.bottom < 60 || r.top > innerHeight - 120)) ph.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); ph.classList.remove('justadded'); void ph.offsetWidth; ph.classList.add('justadded'); }
+function revealPreview() { const ph = $('#prevPhone'); if (!ph) return; if (!prevShown()) { const f = $('#fab'); if (f) { f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); } setTimeout(() => toast('Tap Preview to see it in your invitation'), 2800); return; } const r = ph.getBoundingClientRect(); if (r.width && (r.bottom < 60 || r.top > innerHeight - 120)) ph.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' }); ph.classList.remove('justadded'); void ph.offsetWidth; ph.classList.add('justadded'); }
 function previewScene(k) { if (!prevFilm || !prevFilm.scenes) return; const ix = prevFilm.scenes.findIndex(s => s.k === k); if (ix >= 0) prevFilm.go(ix); else toast('This scene is hidden: it needs content (photos, video, parents or venues)'); }
 
 function renderBuilder(fromHistory) {
@@ -766,9 +773,10 @@ $('#pipSize').addEventListener('click', () => { const s = $('.side'); s.classLis
 
 // functions editor
 const PRESET = ['Engagement', 'Haldi', 'Mehendi', 'Sangeet', 'Muhurtham', 'Wedding ceremony', 'Nikah', 'Reception', 'Church ceremony', 'Baraat', 'Nichayathartham'];
-function renderFuncs() {
+function renderFuncs(force) {
   const box = $('#funcs');
-  if (box.contains(document.activeElement)) return;
+  // don't redraw under the couple's typing; a focused button (the X just tapped) must not block the redraw
+  const ae = document.activeElement; if (box.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !force) return;
   box.innerHTML = S.functions.map((f, i) => `<div class="fcard" data-fi="${i}"><div class="fhead"><span class="fic">${licon(f)}</span><b>${esc(f.name || 'New function')}</b><button class="iconbtn x" type="button" data-del="${i}" aria-label="Remove ${esc(f.name)}">${ICON.x}</button></div>
     <div class="two"><label>Function name<input list="fpre" data-ff="name" value="${esc(f.name)}"></label><label>Venue name<input data-ff="venue" value="${esc(f.venue)}" placeholder="${esc(S.functions[0] && S.functions[0].venue || 'Mahal name')}"></label></div>
     <div class="two"><label>Date<input type="date" data-ff="date" value="${esc(f.date)}" required></label><label>Start time<input type="time" data-ff="time" value="${esc(f.time)}"></label></div>
@@ -779,7 +787,7 @@ function renderFuncs() {
 $('#funcs').addEventListener('input', e => { const c = e.target.closest('[data-fi]'), k = e.target.dataset.ff; if (!c || !k) return; S.functions[+c.dataset.fi][k] = e.target.value; save(); refreshPreview(); });
 $('#funcs').addEventListener('change', () => { renderFuncs(); renderBuilderNote(); refreshPreview(); });
 $('#mapLinkIn').addEventListener('input', e => { const v = e.target.value.trim(); $('#mapErr').hidden = !v || isMapsURL(v); S.mapLink = v && isMapsURL(v) ? v : ''; save(); });
-$('#funcs').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; S.functions.splice(+d.dataset.del, 1); save(); renderFuncs(); refreshPreview(); });
+$('#funcs').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; const i = +d.dataset.del, f = S.functions[i]; if (!f) return; S.functions.splice(i, 1); save(); renderFuncs(true); refreshPreview(); toast(`${f.name || 'Function'} removed`); });
 $('#addFunc').addEventListener('click', () => { S.functions.push({ id: 'f' + Date.now(), name: PRESET[S.functions.length % PRESET.length], date: lastDate(), time: '18:00', venue: '', address: '', map: '', dress: '', desc: '' }); save(); renderFuncs(); refreshPreview(); });
 const renderBuilderNote = () => { $('#delNote').querySelector('b') && ($('#delNote b').textContent = fmtDate(deleteDate())); };
 
@@ -890,7 +898,7 @@ async function renderMedia() {
   $('#videoSlot').innerHTML = slotCard(vu, { video: true, poster: vp, alt: 'Wedding video', sample: isSample(vid), cls: 'wide', acts: isSample(vid) ? `<button type="button" class="btn sm" data-slot="video">Upload your video</button>` : `<button type="button" class="btn sm" data-slot="video" data-rep="${vid}">Replace</button><button type="button" class="iconbtn" data-rm="${vid}" aria-label="Remove video">${ICON.x}</button>` });
   const mid = S.mahal || SAMPLE.mahal, mu = await mediaURL(mid), m2 = S.media.meta[mid] || {};
   $('#mahalSlot').innerHTML = slotCard(mu, { alt: 'Mahal photograph', sample: isSample(mid), cls: 'wide', x: m2.x, y: m2.y, z: m2.fill ? m2.z : 1, whole: !isSample(mid) && !m2.fill, acts: isSample(mid) ? `<button type="button" class="btn sm" data-slot="mahal">Upload the Mahal photo</button>` : `<button type="button" class="btn sm" data-slot="mahal">Replace</button><button type="button" class="btn sm ghost" data-pedit="${mid}">Edit</button><button type="button" class="iconbtn" data-rm="${mid}" aria-label="Remove Mahal photo">${ICON.x}</button>` });
-  $('#mediaCount').textContent = `${S.photos.length} of 3 photos, ${S.videos.length} of 1 video and ${S.mahal ? 1 : 0} of 1 Mahal photo uploaded. Until you upload your own, guests see the samples, marked "Sample".`;
+  $('#mediaCount').textContent = `${S.photos.length} of 3 photos, ${S.videos.length} of 1 video and ${S.mahal ? 1 : 0} of 1 Mahal photo uploaded. Anything you skip is left out of your invitation: guests never see the samples (marked "Sample" here only).`;
   $('#privOk').checked = !!S.privacyOk;
   const t = byId(S.tpl), lk = look(t);
   $('#lySel').innerHTML = opts(C.LAYOUTS, S.media.layout, `Template default (${C.LAYOUTS[lk.photo]})`); renderLyPick(lk);
@@ -1043,8 +1051,8 @@ function cleanBody() {
   return c.innerHTML;
 }
 async function buildInviteFile() {
-  const ids = [...usePhotos(), useVideo(), useMahal(), S.music.kind === 'file' ? S.music.id : null].filter(Boolean);
-  const vid = useVideo(); if (vid && (SAMPLE_FILES[vid + '-poster'] || await DB.get(vid + '-poster'))) ids.push(vid + '-poster');
+  const ids = [...usePhotos(true), useVideo(true), useMahal(true), S.music.kind === 'file' ? S.music.id : null].filter(Boolean);
+  const vid = useVideo(true); if (vid && (SAMPLE_FILES[vid + '-poster'] || await DB.get(vid + '-poster'))) ids.push(vid + '-poster');
   const media = {};
   for (const id of ids) { let b = await DB.get(id); if (!b) { const u = SAMPLE_FILES[id] || REMOTE.get(id); if (u) b = await (await fetch(u)).blob(); } if (b) media[id] = await blobToData(b); }
   const css = await Promise.all([...document.querySelectorAll('link[rel=stylesheet][href^="css/"]')].map(l => fetch(l.getAttribute('href')).then(r => r.text())));
@@ -1422,7 +1430,14 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-$('#fab').addEventListener('click', () => openPreview(S.tpl));
+// phones: Preview opens the couple's own invitation full size, on the scene they were last editing
+function dlgScene(k, start) { if (!dlgFilm || !dlgFilm.scenes) return; const ix = dlgFilm.scenes.findIndex(s => s.k === k); if (ix >= 0) { if (k === 'photo' && start >= 0) dlgFilm.startPhoto = start; dlgFilm.go(ix); } }
+$('#fab').addEventListener('click', () => {
+  const d = $('#dlg'); d.classList.remove('final'); $('#dlgUse').textContent = 'Close preview'; $('#dlgUse').dataset.use = '';
+  dlgFilm?.destroy(); dlgFilm = new Film($('#dlgPhone'), { mine: true, opening: false }); dlgFilm.render().then(() => dlgScene(lastPrev.scene, lastPrev.start));
+  d.showModal ? d.showModal() : d.setAttribute('open', '');
+});
+matchMedia('(max-width:900px)').addEventListener?.('change', () => refreshPreview());
 (async () => {
   document.body.classList.toggle('guest-link', GUESTLINK);
   if (EMBED) {

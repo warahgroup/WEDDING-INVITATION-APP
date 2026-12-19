@@ -214,3 +214,21 @@ body.guest-link nav.top .links,body.guest-link nav.top .acct,body.guest-link foo
 #prevPhone.justadded{animation:justadded 2.2s ease-out}
 @keyframes justadded{0%{box-shadow:0 0 0 0 #c9a45c00}25%{box-shadow:0 0 0 6px #c9a45caa}100%{box-shadow:0 0 0 0 #c9a45c00}}
 @media (prefers-reduced-motion:reduce){#prevPhone.justadded{animation:none}}
+/* phones and small tablets: no floating mini preview (it covered buttons and kept the phone busy); a Preview button opens it full size */
+@media(max-width:900px){
+  body .side,body .side.big{display:none!important}
+  body #create .fab{display:inline-flex;align-items:center;gap:8px;position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:61;min-height:46px;padding:0 18px;border-radius:999px;box-shadow:0 10px 24px -8px #0008}
+  body #create:not(.on) .fab{display:none}
+}
+.fab.nudge{animation:fabnudge 1.6s ease-out}
+@keyframes fabnudge{0%,100%{transform:none}15%{transform:scale(1.12)}30%{transform:scale(1)}45%{transform:scale(1.08)}60%{transform:none}}
+@media (prefers-reduced-motion:reduce){.fab.nudge{animation:none}}
+/* phones and touch screens: the small template cards keep their artwork still (only the names move). 25 cards of
+   moving line art kept a phone's processor busy and made the page hang; the full invitation still moves */
+@media (max-width:900px),(pointer:coarse){
+  .film.mf .lyr *,.film.mf .lyr *::before,.film.mf .lyr *::after,.film.mf canvas{animation-play-state:paused!important}
+  .film.mf canvas{display:none}
+}
+/* phones: the page-wide falling blossoms are left out (they made every scroll repaint the whole page);
+   the invitations keep their own floating flowers */
+@media (max-width:900px),(pointer:coarse){#bgfx{display:none}}
