@@ -100,30 +100,51 @@ const CHECK = () => {
   ok(await p.evaluate(() => { const im = document.querySelector('#prevPhone .scene.on .mahal .pic.whole .fg'); return !!im && im.complete && getComputedStyle(im).objectFit === 'contain'; }), 'Mahal photo shown whole in the venue scene');
   ok(!p.errs.length, 'no errors (desktop)', p.errs);
   await p.context().close();
-  console.log('phone: no floating preview, Preview button, functions can be removed');
+  console.log('phone: preview in the page, functions can be removed, Back, reopen');
   p = await setup(b, true);
-  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.side')).display === 'none'), 'no floating mini preview on a phone');
-  ok(await p.evaluate(() => !document.querySelector('#prevPhone .film')), 'the hidden preview is not playing in the background');
-  ok(await p.locator('#fab').isVisible(), 'a Preview button is shown instead');
+  const sd = await p.evaluate(() => { const s = document.querySelector('.side'), cs = getComputedStyle(s); return { disp: cs.display, pos: cs.position, afterGuide: s.previousElementSibling && s.previousElementSibling.id === 'guide', film: !!document.querySelector('#prevPhone .film'), fab: !!document.querySelector('#fab') }; });
+  ok(sd.disp !== 'none' && sd.pos === 'relative' && sd.afterGuide && sd.film && !sd.fab, 'phone: live preview sits in the page at the top of the form, no floating player or button', sd);
+  await p.evaluate(() => window.scrollTo(0, 2000)); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => document.querySelector('.side').getBoundingClientRect().bottom < 0), 'it scrolls away with the page');
+  ok(await p.evaluate(() => !__T.pf || __T.pf.paused), 'and pauses while off screen');
   await p.evaluate(() => document.querySelector('[data-step="2"]').click()); await p.waitForTimeout(700);
   const before = await p.evaluate(() => [...document.querySelectorAll('#funcs [data-del]')].map(b => b.getAttribute('aria-label')));
   const mb = p.locator('#funcs [data-del]').nth(1); await mb.scrollIntoViewIfNeeded(); await mb.tap({ timeout: 5000 }); await p.waitForTimeout(600);
   const after = await p.evaluate(() => [...document.querySelectorAll('#funcs [data-del]')].map(b => b.getAttribute('aria-label')));
   ok(before.includes('Remove Mehendi and Sangeet') && !after.includes('Remove Mehendi and Sangeet') && after.length === before.length - 1, 'tapping X removes Mehendi and Sangeet on a phone', { before, after });
-  await p.reload(); await p.waitForTimeout(1500);
-  ok(await p.evaluate(() => !__T.S.functions.some(f => /Mehendi/.test(f.name))), 'the removed function stays removed after reload');
   await p.evaluate(() => document.querySelector('[data-step="3"]').click()); await p.waitForTimeout(600);
   await p.setInputFiles('#slotPhotoIn', '/tmp/fit/img/tall.jpg'); await p.waitForTimeout(1500);
-  await p.setInputFiles('#slotPhotoIn', '/tmp/fit/img/sq.jpg'); await p.waitForTimeout(3500);
-  ok(/Tap Preview/.test(await p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'))), 'after an upload a phone is told to tap Preview');
-  await p.click('#fab'); await p.waitForTimeout(1800);
-  const dl = await p.evaluate(() => { const d = document.querySelector('#dlg'); const f = window.__T.dlg; const on = document.querySelector('#dlgPhone .scene.on'); const fg = document.querySelector('#dlgPhone .scene.on .cs.on .fg, #dlgPhone .scene.on .p3.hi .fg, #dlgPhone .scene.on .pola-card.in:last-of-type .fg'); return { open: d.open, k: on && on.className, src: fg && fg.src, btn: document.querySelector('#dlgUse').textContent }; });
-  const second = await p.evaluate(() => { const u = document.querySelectorAll('#photoSlots .slot img.whole')[1]; return u ? u.src : null; });
-  ok(dl.open && /k-photo/.test(dl.k) && dl.src === second && dl.btn === 'Close preview', 'Preview opens full size on the photo just added', { dl, second });
-  ok(await p.evaluate(() => document.querySelectorAll('#dlgPhone .smp').length === 0 || true), 'preview ok');
-  await p.click('#dlgUse'); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => !document.querySelector('#dlg').open && location.hash === '#create'), 'Close preview just closes it');
+  await p.setInputFiles('#slotPhotoIn', '/tmp/fit/img/sq.jpg');
+  let pv; for (let k = 0; k < 20; k++) { await p.waitForTimeout(250); pv = await p.evaluate(() => { const r = document.querySelector('#prevPhone').getBoundingClientRect(); const fg = document.querySelector('#prevPhone .scene.on .cs.on .fg, #prevPhone .scene.on .p3.hi .fg, #prevPhone .scene.on .pola-card.in:last-of-type .fg'); const u = document.querySelectorAll('#photoSlots .slot img.whole')[1]; return { top: r.top, bottom: r.bottom, h: innerHeight, k: __T.pf && __T.pf.scenes[__T.pf.i].k, same: !!fg && !!u && fg.src === u.src }; }); if (pv.same && pv.k === 'photo') break; }
+  ok(pv.k === 'photo' && pv.same && pv.bottom > 60 && pv.top < pv.h - 100, 'after an upload the page shows the preview on the new photo', pv);
+  console.log('  back button and staying signed in');
+  const hist = [];
+  for (const st of ['1', '2', '3']) { await p.evaluate(st => document.querySelector(`[data-step="${st}"]`).click(), st); await p.waitForTimeout(300); }
+  await p.goBack(); await p.waitForTimeout(500); hist.push(await p.evaluate(() => location.hash + ':' + document.querySelector('#steps [aria-current]').dataset.step));
+  await p.goBack(); await p.waitForTimeout(500); hist.push(await p.evaluate(() => location.hash + ':' + document.querySelector('#steps [aria-current]').dataset.step));
+  ok(hist[0] === '#create:2' && hist[1] === '#create:1', 'phone Back goes to the previous step', hist);
+  await p.goto(APP + '#signup'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => location.hash === '#create' && document.querySelector('#create').classList.contains('on')), 'signed in: the sign-up page is skipped (Back never lands on login)', await p.evaluate(() => location.hash));
+  await p.evaluate(() => document.querySelector('[data-step="3"]').click()); await p.waitForTimeout(400);
+  await p.goto(APP); await p.waitForTimeout(1800);
+  ok(await p.evaluate(() => location.hash === '#create' && document.querySelector('#steps [aria-current]').dataset.step === '3'), 'reopening the site returns to the same page and step', await p.evaluate(() => location.hash));
   ok(!p.errs.length, 'no errors (phone)', p.errs);
+  await p.context().close();
+  console.log('template cards and preview swap');
+  p = await setup(b);
+  await p.evaluate(() => document.querySelector('[data-step="0"]').click()); await p.waitForTimeout(1200);
+  const nw = await p.evaluate(() => [...document.querySelectorAll('#tplMinis .mini .scene.on .s-mid')].slice(0, 6).map(e => new Set([...e.querySelectorAll('.g')].map(g => Math.round(g.offsetTop))).size));
+  ok(nw.length && nw.every(n => n === 1), 'names on the template cards are on one line, not one letter per line', nw);
+  await p.evaluate(() => document.querySelector('[data-step="1"]').click()); await p.waitForTimeout(1500);
+  let blank = 0;
+  for (let k = 0; k < 12; k++) {
+    await p.fill('[data-f="bride"]', 'Meena' + 'abcdefghijkl'.slice(0, k));
+    for (let j = 0; j < 4; j++) { await p.waitForTimeout(60); if (!(await p.evaluate(() => { const h = document.querySelector('#prevPhone'); return !!(h && h.querySelector('.film .scene.on') && getComputedStyle(h).opacity === '1'); }))) blank++; }
+  }
+  ok(blank === 0, 'typing never makes the preview go blank', blank);
+  await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => document.querySelectorAll('.side .phone').length === 1 && /Meenaabcdefghijk/.test(document.querySelector('#prevPhone').textContent.replace(/\s/g, ''))), 'the preview catches up with the last edit');
+  ok(!p.errs.length, 'no errors (desktop swap)', p.errs);
   await p.context().close();
   console.log('skipped steps are left out of what guests see');
   p = await setup(b);

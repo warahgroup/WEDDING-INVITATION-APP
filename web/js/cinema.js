@@ -398,6 +398,7 @@
       try { addEventListener('deviceorientation', this.or); } catch (e) { }
       const loop = t => {
         if (!this.on) return;
+        if (film.classList.contains('paused') || !film.isConnected || document.hidden) { this.raf = requestAnimationFrame(loop); return; } // paused or off screen: no work
         if (t - this.last > 2500) { this.tx = Math.sin(t / 3100) * .5; this.ty = Math.cos(t / 3900) * .4; }
         this.x += (this.tx - this.x) * .06; this.y += (this.ty - this.y) * .06;
         for (const [el, d, rot] of this.items) if (el) el.style.transform = `translate3d(${(-this.x * d * this.amp).toFixed(2)}px,${(-this.y * d * this.amp).toFixed(2)}px,0)${rot ? ` rotateY(${(this.x * rot).toFixed(2)}deg) rotateX(${(-this.y * rot).toFixed(2)}deg)` : ''}`;
@@ -573,8 +574,13 @@
           const on = q === j, was = s.classList.contains('on');
           // the outgoing photo stays fully visible underneath until the incoming one has finished arriving, so there is never a blank frame
           if (on && !was) { clearTimeout(s._w); s.classList.remove('t-' + mtr, 'was'); void s.offsetWidth; s.classList.add('t-' + mtr); }
-          if (!on && was) { s.classList.add('was'); clearTimeout(s._w); s._w = setTimeout(() => s.classList.remove('was'), 1500); }
+          if (!on && was) { s.classList.add('was'); clearTimeout(s._w); s._w = setTimeout(() => s.classList.remove('was'), 3200); }
           s.classList.toggle('on', on);
+          // the outgoing photo is released only once the incoming one has really finished arriving (slow phones included)
+          if (on && !was) {
+            const fin = ev => { if (ev && ev.target !== s) return; s.removeEventListener('animationend', fin); s.removeEventListener('transitionend', fin); slots.filter(x => x !== s && x.classList.contains('was')).forEach(x => { if (!x.classList.contains('on')) { clearTimeout(x._w); x._w = setTimeout(() => x.classList.remove('was'), 120); } }); };
+            s.addEventListener('animationend', fin); s.addEventListener('transitionend', fin);
+          }
         });
       });
       const cp = root.querySelector('.arch-cap'); if (cp) { cp.textContent = items[i].cap || ''; cp.classList.remove('in'); void cp.offsetWidth; cp.classList.add('in'); }
@@ -592,17 +598,25 @@
   const grade = list => list.map(k => k === 'letterbox' ? '<i class="gr-lb t"></i><i class="gr-lb b"></i>' : `<i class="gr gr-${k}"></i>`).join('');
 
   /* ================= MUSIC VISUALISER ================= */
+  // music bars: drawn about 30 times a second, only while on screen, and the canvas is resized only when its box changes
+  // (it used to read its size and reset itself every frame, which forced the whole page to re-layout on phones)
   function wave(cv, analyser, col) {
     if (!cv) return () => { };
-    const g = cv.getContext('2d'), data = analyser ? new Uint8Array(analyser.frequencyBinCount) : null; let on = true, raf;
+    const g = cv.getContext('2d'), data = analyser ? new Uint8Array(analyser.frequencyBinCount) : null; let on = true, raf, vis = true, w = 0, h = 0, last = 0;
+    const size = () => { w = cv.width = Math.max(2, Math.round(cv.clientWidth * 2)); h = cv.height = Math.max(2, Math.round(cv.clientHeight * 2)); };
+    const ro = window.ResizeObserver ? new ResizeObserver(size) : null; ro ? ro.observe(cv) : size();
+    const io = window.IntersectionObserver ? new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis && on && !raf) raf = requestAnimationFrame(draw); }) : null; io && io.observe(cv);
     const draw = t => {
-      if (!on) return; const w = cv.width = cv.clientWidth * 2, h = cv.height = cv.clientHeight * 2; g.clearRect(0, 0, w, h); g.fillStyle = col;
-      if (data) analyser.getByteFrequencyData(data);
-      const n = 14; for (let i = 0; i < n; i++) { const v = data ? data[Math.floor(i * data.length / n / 2)] / 255 : (.3 + .3 * Math.sin(t / 200 + i)); const bh = Math.max(3, v * h * .95); g.beginPath(); g.roundRect ? g.roundRect(i * w / n + 2, (h - bh) / 2, w / n - 4, bh, 3) : g.rect(i * w / n + 2, (h - bh) / 2, w / n - 4, bh); g.fill(); }
+      raf = 0; if (!on || !vis) return;
+      if (t - last > 32 && w) {
+        last = t; g.clearRect(0, 0, w, h); g.fillStyle = col;
+        if (data) analyser.getByteFrequencyData(data);
+        const n = 14; for (let i = 0; i < n; i++) { const v = data ? data[Math.floor(i * data.length / n / 2)] / 255 : (.3 + .3 * Math.sin(t / 200 + i)); const bh = Math.max(3, v * h * .95); g.beginPath(); g.roundRect ? g.roundRect(i * w / n + 2, (h - bh) / 2, w / n - 4, bh, 3) : g.rect(i * w / n + 2, (h - bh) / 2, w / n - 4, bh); g.fill(); }
+      }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
-    return () => { on = false; cancelAnimationFrame(raf); };
+    return () => { on = false; cancelAnimationFrame(raf); ro && ro.disconnect(); io && io.disconnect(); };
   }
 
   window.CINE = { pic, W, DECO, OPEN, TR, CAM, TA, LAYOUTS, FRAMES, MTR, ASPECT, PLATES, Particles, Depth, transition, camera, reveal, graphemes, photoLayout, runLayout, grade, wave, tier, reduced, an, wait, esc };
