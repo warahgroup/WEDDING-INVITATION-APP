@@ -37,7 +37,7 @@ nav.top .links a[aria-current=page]{background:var(--brand);color:#fff}
 /* page bg petals */
 #bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 #bgfx i{position:absolute;top:-30px;width:var(--s,14px);height:var(--s,14px);opacity:.55;animation:bgfall linear infinite;background:none!important}
-#bgfx i svg{width:100%;height:100%;display:block;animation:bgspin 7s ease-in-out infinite alternate}
+#bgfx i svg{width:100%;height:100%;display:block}
 @keyframes bgspin{from{transform:rotate(-40deg) scale(.9)}to{transform:rotate(60deg) scale(1)}}
 @keyframes bgfall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
 main,nav,footer{position:relative;z-index:1}
