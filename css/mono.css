@@ -204,3 +204,33 @@ body.guest-link footer,body.guest-link #bgfx{display:none}
 nav.top .logo svg{width:34px;height:34px}
 nav.top .logo .wordmark{font:500 25px "Cormorant Garamond",serif;letter-spacing:.03em}
 nav.top .logo .wordmark i{font-style:italic;font-weight:500}
+
+/* finish: what to check, and whether the guest link is on */
+.precheck{display:grid;gap:12px;justify-items:start;padding:16px 18px;border:1px solid #a3261b;border-radius:4px;background:#fff8f6}
+.precheck ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%}
+.precheck li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.precheck li .btn{flex:none}
+.livenote{padding:14px 16px;border-left:3px solid #121212;background:var(--bg2);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.fbtn[disabled]{opacity:.55;cursor:progress}
+.agree span{flex:1;min-width:0}
+/* saving status: always there on computers, on phones only while it matters */
+.gnav-b .saved.bad{color:#a3261b}
+@media(max-width:900px){.gnav-b .saved.busy,.gnav-b .saved.bad{display:block;order:-1;flex:1 0 100%;text-align:center}}
+/* dashboard, guest page and account */
+.dstate,.danger{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.dstate[hidden],.danger[hidden],.ownbar[hidden],.langsw[hidden]{display:none}
+.danger .btn{border-color:#a3261b;color:#a3261b}
+.ownbar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.gmsg{text-align:center}.gmsg p{margin:0 0 10px;font:italic 500 22px/1.45 var(--gfont,) "Cormorant Garamond",serif}
+.haveacc{margin:0;text-align:center}
+.linkbtn{background:none;border:0;padding:6px 2px;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* the header and the step bar fit without covering or cutting anything */
+@media(max-width:480px){.menubtn span{display:none}.menubtn{padding:8px 11px}nav.top .logo .wordmark{font-size:22px}}
+@media(min-width:701px){.steps button{padding:0 9px;gap:6px;font-size:14.5px;flex:1 1 auto;justify-content:center}}
+@media(max-width:560px){.slot.is-sample .tn{display:none}}
+/* guest bar: five shortcuts fit on a small phone and every label stays on one line */
+body.has-gbar .gbar{width:max-content}
+.gbar span{white-space:nowrap}
+@media(max-width:480px){.gbar button,.gbar a{min-width:56px;padding:6px 7px;font-size:10.5px;letter-spacing:0}.gbar .gb-map{padding:6px 10px}}
+.ev h3{display:flex;align-items:center;gap:10px}
+@media(max-width:340px){.gbar button,.gbar a{font-size:9.5px;padding:6px 4px;min-width:50px}}
