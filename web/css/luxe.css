@@ -57,7 +57,8 @@ svg.lx .lglow2{animation:lxglow 4s ease-in-out infinite alternate}
 .film.lux .fr-tl svg,.film.lux .fr-br svg{width:100%;height:100%;overflow:visible}
 .film.lux .fr-top{top:3.8%;left:4%;right:4%;height:24cqh}
 .film.lux .fr-top svg{width:100%;height:100%}
-.film.lux .lyr.front{filter:drop-shadow(0 3px 6px #0000001f)}
+/* the shadow sits on the moving layer itself: on its parent, every small drift made the browser redraw the whole page */
+.film.lux .lyr.front .px{filter:drop-shadow(0 3px 6px #0000001f)}
 
 /* crest ornament above the text */
 .film.lux .scene .deco{top:10.5%;width:50cqw;opacity:1;z-index:1}

@@ -421,6 +421,7 @@ class Film {
       this.io = new IntersectionObserver(es => es.forEach(e => { this.visible = e.isIntersecting; if (e.isIntersecting && !this.paused) this.fx.start(); else this.fx.stop(); }), { rootMargin: '60px' });
       this.io.observe(this.film);
     }
+    if (this.o.rest) { this.restIO = new IntersectionObserver(es => this.rest(!es[es.length - 1].isIntersecting), { rootMargin: '60px' }); this.restIO.observe(this.film); }
     this.film.addEventListener('click', e => this.click(e));
     this.film.addEventListener('change', e => { const c = e.target.closest('[data-rs]'); if (!c) return; if (typeof myReply !== 'undefined') { myReply = myReply || newReply(); const set = new Set(myReply.fns); if (c.checked) set.add(c.dataset.rs); else set.delete(c.dataset.rs); myReply.fns = [...set]; } this.hold2(); });
     const vr = $('.mp input', this.film); if (vr) vr.addEventListener('input', () => { S.music.vol = +vr.value; Audio.setVol(+vr.value); save(); });
@@ -456,6 +457,11 @@ class Film {
     if (act === 'rsvp') { if (this.o.onRsvp) this.o.onRsvp(); else { toast('Guests confirm here, then fill the reply form'); } }
     if (act === 'pin') { const v = this.scenes[this.i].vs?.[+a.dataset.v]; if (!v) return; const f = v.f, card = $('.scene.on .vcard', this.film); card.innerHTML = `<b>${esc(f.venue || f.address)}</b><span>${esc(f.address || '')}</span><span>${esc(f.name)} · ${esc(fmtDate(f.date, this.lang))}</span>`; const l = $$('.scene.on .btnrow a', this.film); if (l[0]) l[0].href = mapsLink(f); if (l[1]) l[1].href = calLink(f); this.hold2(); }
   }
+  // home and guest page: the film rests while it is scrolled off screen (never while a video or the opening is playing)
+  rest(on) {
+    if (on) { if (this.paused || this.op || this.dead || document.fullscreenElement || $$('video', this.film).some(v => !v.paused && !v.muted)) return; this.pause(); this.auto = true; }
+    else if (this.auto) this.resume();
+  }
   hold2() { if (!this.paused) { this.pause(); const b = $('[data-act=pp]', this.film); if (b) b.innerHTML = ICON.play; } }
   go(i, hold) {
     if (!this.film || this.dead) return;
@@ -463,7 +469,7 @@ class Film {
     const n = this.scenes.length; if (!n) return;
     const prev = this.i; this.i = ((i % n) + n) % n;
     const sc = this.scenes[this.i], els = $$('.scene', this.film), el = els[this.i], pel = prev >= 0 && prev !== this.i ? els[prev] : null;
-    this.paused = false; this.film.getAnimations({ subtree: true }).forEach(a => { if (a.playState === 'paused') a.play(); });
+    this.paused = this.auto = false; this.film.classList.remove('paused'); this.film.getAnimations({ subtree: true }).forEach(a => { if (a.playState === 'paused') a.play(); });
     if (pel) { pel.classList.remove('on'); $$('video', pel).forEach(v => { v.pause(); }); if (this.scenes[prev].k === 'video') Audio.duck(false); }
     el.getAnimations().forEach(a => a.cancel()); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     const trs = this.lk.tr, trId = sc.cfg.tr && sc.cfg.tr !== 'auto' ? sc.cfg.tr : trs[this.i % trs.length];
@@ -509,7 +515,7 @@ class Film {
   next() { if (this.op) return; if (this.i === this.scenes.length - 1) { if (this.o.loop !== false) this.go(0); return; } this.go(this.i + 1); }
   prev() { if (this.op) return; this.go(this.i - 1); }
   pause() { if (this.paused || !this.film) return; this.paused = true; clearTimeout(this.timer); this.left -= Date.now() - this.t0; this.film.classList.add('paused'); this.film.getAnimations({ subtree: true }).forEach(a => a.pause()); this.fx && this.fx.stop(); $$('video', this.film).forEach(v => v.pause()); }
-  resume() { if (!this.paused || !this.film) return; this.paused = false; this.t0 = Date.now(); this.film.classList.remove('paused'); this.film.getAnimations({ subtree: true }).forEach(a => a.play()); this.fx && this.visible !== false && this.fx.start(); const onVid = this.o.guest && this.scenes[this.i]?.k === 'video'; if (!onVid) this.timer = setTimeout(() => this.next(), Math.max(200, this.left)); const v = $('.scene.on video', this.film); if (v && !onVid) v.play().catch(() => { }); }
+  resume() { if (!this.paused || !this.film) return; this.paused = this.auto = false; this.t0 = Date.now(); this.film.classList.remove('paused'); this.film.getAnimations({ subtree: true }).forEach(a => a.play()); this.fx && this.visible !== false && this.fx.start(); const onVid = this.o.guest && this.scenes[this.i]?.k === 'video'; if (!onVid) this.timer = setTimeout(() => this.next(), Math.max(200, this.left)); const v = $('.scene.on video', this.film); if (v && !onVid) v.play().catch(() => { }); }
   down(e) { if (e.target.closest('[data-act],a,input,label,video,[data-noflip]')) return; this.dx = e.clientX; this.hT = setTimeout(() => { this.hold = true; this.pause(); }, 350); }
   up(e) {
     if (e.target.closest('[data-act],a,input,label,video,[data-noflip]')) return;
@@ -523,7 +529,7 @@ class Film {
     if (this.paused) { this.resume(); const b = $('[data-act=pp]', this.film); if (b) b.innerHTML = ICON.pause; }
     if (fx < .3) this.prev(); else this.next();
   }
-  destroy() { this.dead = true; clearTimeout(this.timer); clearInterval(this.cdT); this.stopLy && this.stopLy(); this.depth && this.depth.stop(); this.fx && this.fx.destroy(); this.io && this.io.disconnect(); this.offAud && this.offAud(); this.stopWave && this.stopWave(); if (this.scenes && this.scenes[this.i]?.k === 'video') Audio.duck(false); this.host.removeEventListener('pointerdown', this.pd); this.host.removeEventListener('pointerup', this.pu); this.host.removeEventListener('pointerleave', this.pl); }
+  destroy() { this.dead = true; clearTimeout(this.timer); this.restIO && this.restIO.disconnect(); clearInterval(this.cdT); this.stopLy && this.stopLy(); this.depth && this.depth.stop(); this.fx && this.fx.destroy(); this.io && this.io.disconnect(); this.offAud && this.offAud(); this.stopWave && this.stopWave(); if (this.scenes && this.scenes[this.i]?.k === 'video') Audio.duck(false); this.host.removeEventListener('pointerdown', this.pd); this.host.removeEventListener('pointerup', this.pu); this.host.removeEventListener('pointerleave', this.pl); }
 }
 
 /* small looping preview for grids: world layers + names, CSS motion only */
@@ -542,7 +548,7 @@ function miniHTML(t) {
   const front = frontHTML(w, lk.p);
   return `<div class="notch"></div><div class="film mf${w.lux ? ' lux' : ''} plate-${lk.plate}" style="${tvars(lk, ['en'])}"><div class="lyr back"><div class="px">${w.back ? w.back(lk.p) : ''}</div></div><div class="lyr mid"><div class="px">${w.mid ? w.mid(lk.p) : art(t)}</div></div><div class="scenes"><section class="scene on" style="justify-content:flex-start;padding-top:26%"><div class="sc" style="padding:3cqw 4cqw;gap:.6cqh"><div class="s-mid ta-${lk.ta === 'hand' || lk.ta === 'kinetic' || lk.ta === 'word' ? 'rise' : lk.ta}" style="font-size:9cqw">${C.reveal('Meena', 'rise')}</div><div class="s-amp" style="font-size:5cqw">&amp;</div><div class="s-mid ta-rise" style="font-size:9cqw">${C.reveal('Karthik', 'rise', .5)}</div></div></section></div><div class="lyr front"><div class="px">${front}</div></div><div class="grade">${C.grade((w.grade || []).filter(g => g !== 'grain' && g !== 'flicker'))}</div></div>`;
 }
-const pauseObs = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused-all', !e.isIntersecting)), { rootMargin: '100px' });
+const pauseObs = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused-all', !e.isIntersecting)), { rootMargin: '60px' });
 
 /* ---------------- toast & sparkles ---------------- */
 const toast = m => { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); };
@@ -555,7 +561,7 @@ document.addEventListener('pointermove', e => {
   document.body.appendChild(s); setTimeout(() => s.remove(), 800);
 });
 // page petals
-$('#bgfx').innerHTML = Array.from({ length: 9 }, (_, k) => { const c = ['#d9d6cf', '#e6e2da', '#cfcac0', '#ebe8e2'][k % 4]; return `<i style="left:${rnd(0, 100)}%;--s:${rnd(9, 17)}px;--dx:${rnd(-90, 90)}px;--r:${rnd(120, 420)}deg;animation-duration:${rnd(18, 34)}s;animation-delay:${-rnd(0, 34)}s"><svg viewBox="-12 -12 24 24">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="4.3" ry="7" transform="rotate(${a}) translate(0 -5.6)" fill="${c}"/>`).join('')}<circle r="2.4" fill="#b9b3a7"/></svg></i>`; }).join('');
+$('#bgfx').innerHTML = Array.from({ length: 6 }, (_, k) => { const c = ['#d9d6cf', '#e6e2da', '#cfcac0', '#ebe8e2'][k % 4]; return `<i style="left:${rnd(0, 100)}%;--s:${rnd(9, 17)}px;--dx:${rnd(-90, 90)}px;--r:${rnd(120, 420)}deg;animation-duration:${rnd(18, 34)}s;animation-delay:${-rnd(0, 34)}s"><svg viewBox="-12 -12 24 24">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="4.3" ry="7" transform="rotate(${a}) translate(0 -5.6)" fill="${c}"/>`).join('')}<circle r="2.4" fill="#b9b3a7"/></svg></i>`; }).join('');
 
 /* ---------------- HOME ---------------- */
 let heroFilm, heroIdx = 0;
@@ -563,7 +569,7 @@ function renderHome() {
   const showcase = ['gopuram', 'mysore', 'chibi', 'kerala', 'trailer', 'castle', 'garba', 'golden', 'nikah', 'polaroid', 'telugu', 'moon', 'marathi', 'plane'];
   const hp = $('#heroPhone');
   heroFilm?.destroy();
-  heroFilm = new Film(hp, { tpl: showcase[heroIdx % showcase.length], lang: 'en', loop: false, player: false, onOpen: () => { heroIdx++; renderHome(); } });
+  heroFilm = new Film(hp, { tpl: showcase[heroIdx % showcase.length], lang: 'en', loop: false, player: false, rest: true, onOpen: () => { heroIdx++; renderHome(); } });
   heroFilm.next = function () { if (this.i === this.scenes.length - 1) { heroIdx++; renderHome(); return; } this.go(this.i + 1); };
   heroFilm.render();
   $('#heroName').textContent = byId(showcase[heroIdx % showcase.length]).name;
@@ -578,7 +584,7 @@ function renderTemplates() {
   $('#tchips').innerHTML = groups.map(g => `<button class="chip" type="button" data-g="${g}" aria-pressed="${g === tFilter}">${g === 'all' ? 'All designs' : GROUPS[g]}</button>`).join('');
   const grid = $('#tgrid');
   if (!grid.dataset.built) {
-    grid.innerHTML = T.map((t, i) => `<article class="tcard" data-g="${t.group}"><div class="phone" data-tpl="${t.id}" role="button" tabindex="0" aria-label="Preview ${esc(t.name)}">${miniHTML(t)}</div><div class="row"><h3>${esc(t.name)}</h3><span class="num">#${i + 1}</span></div><small>${esc(GROUPS[t.group])}</small><button class="btn sm ghost" type="button" data-use="${t.id}">Use this</button></article>`).join('');
+    grid.innerHTML = T.map((t, i) => `<article class="tcard" data-g="${t.group}"><div class="phone paused-all" data-tpl="${t.id}" role="button" tabindex="0" aria-label="Preview ${esc(t.name)}">${miniHTML(t)}</div><div class="row"><h3>${esc(t.name)}</h3><span class="num">#${i + 1}</span></div><small>${esc(GROUPS[t.group])}</small><button class="btn sm ghost" type="button" data-use="${t.id}">Use this</button></article>`).join('');
     $$('.phone', grid).forEach(p => pauseObs.observe(p));
     grid.dataset.built = 1;
   }
@@ -712,7 +718,7 @@ function previewScene(k, quiet) { if (!prevFilm || !prevFilm.scenes) return; con
 function renderBuilder(fromHistory) {
   renderSteps();
   const mg = $('#tplMinis');
-  if (!mg.dataset.built) { mg.innerHTML = T.map(t => `<button type="button" class="mini" data-tpl="${t.id}"><div class="phone">${miniHTML(t)}</div><span>${esc(t.name)}</span><small>${esc(C.W[t.id]?.mood || '')}</small></button>`).join(''); $$('.phone', mg).forEach(p => pauseObs.observe(p)); mg.dataset.built = 1; }
+  if (!mg.dataset.built) { mg.innerHTML = T.map(t => `<button type="button" class="mini" data-tpl="${t.id}"><div class="phone paused-all">${miniHTML(t)}</div><span>${esc(t.name)}</span><small>${esc(C.W[t.id]?.mood || '')}</small></button>`).join(''); $$('.phone', mg).forEach(p => pauseObs.observe(p)); mg.dataset.built = 1; }
   $$('.mini', mg).forEach(b => b.setAttribute('aria-pressed', b.dataset.tpl === S.tpl));
   $$('[data-f]').forEach(el => { const v = S[el.dataset.f]; if (el.type === 'checkbox') el.checked = !!v; else if (fromHistory || document.activeElement !== el) el.value = v ?? ''; });
   $('#langSel').innerHTML = langOpts(S.lang); $('#lang2Sel').innerHTML = '<option value="">None</option>' + langOpts(S.lang2);
@@ -1242,7 +1248,7 @@ async function renderGuest() {
   $('#ownBar').hidden = GUESTLINK;
   $('#gLang').hidden = langs.length < 2; $('#gLang').innerHTML = langs.map(l => `<button type="button" data-gl="${l}" aria-pressed="${l === gLang}">${L[l].n}</button>`).join('');
   gFilm?.destroy();
-  gFilm = new Film($('#gPhone'), { guest: true, music: true, lang: gLang, loop: false, opening: gStarted ? false : 'tap', onOpen: () => $('#gFuncs').scrollIntoView({ behavior: 'smooth' }), onRsvp: () => { renderRsvp(tr); $('#gRsvp').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rName')?.focus({ preventScroll: true }), 700); } });
+  gFilm = new Film($('#gPhone'), { guest: true, music: true, rest: true, lang: gLang, loop: false, opening: gStarted ? false : 'tap', onOpen: () => $('#gFuncs').scrollIntoView({ behavior: 'smooth' }), onRsvp: () => { renderRsvp(tr); $('#gRsvp').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rName')?.focus({ preventScroll: true }), 700); } });
   if (gStarted) gFilm.started = true;
   await gFilm.render();
   const g = $('#guestBody'); g.dir = L[gLang]?.rtl ? 'rtl' : 'ltr'; g.style.fontFamily = langFont(gLang) + '"DM Sans",sans-serif';
@@ -1594,7 +1600,7 @@ function renderCustom() { const a = account(); if (a) { if (!$('#cuName').value)
 function renderHomeGallery() {
   const g = $('#hgal'); if (g.dataset.built) return;
   const pick = ['gopuram', 'chibi', 'kerala', 'mysore', 'polaroid', 'trailer', 'telugu', 'golden'].filter(id => T.find(t => t.id === id));
-  g.innerHTML = pick.map(id => { const t = byId(id); return `<button type="button" class="hcard" data-tpl="${t.id}"><div class="phone">${miniHTML(t)}</div><b>${esc(t.name)}</b><small>${esc(GROUPS[t.group])}</small></button>`; }).join('');
+  g.innerHTML = pick.map(id => { const t = byId(id); return `<button type="button" class="hcard" data-tpl="${t.id}"><div class="phone paused-all">${miniHTML(t)}</div><b>${esc(t.name)}</b><small>${esc(GROUPS[t.group])}</small></button>`; }).join('');
   $$('.phone', g).forEach(p => pauseObs.observe(p)); g.dataset.built = 1;
 }
 $('#hgal').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) openPreview(b.dataset.tpl); });
@@ -1639,6 +1645,24 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+// slow device check: if the page stays under about 28 pictures a second for 4 seconds, the background artwork goes still
+// (names, photos, transitions and floating flowers keep moving). Remembered until the tab is closed
+(() => {
+  const root = document.documentElement, KEY = 'invitereel.calm';
+  try { if (sessionStorage.getItem(KEY)) { root.classList.add('lite'); return; } } catch (e) { }
+  if (root.classList.contains('lite')) return;
+  let last = 0, d = [], slow = 0, from = performance.now() + 3000;
+  const tick = t => {
+    const gap = t - last; last = t;
+    if (t < from || gap > 1000) d = []; // still loading, or back from another tab
+    else if (d.push(gap) && d.reduce((a, x) => a + x, 0) > 2000) {
+      d.sort((a, b) => a - b); slow = d[d.length >> 1] > 36 ? slow + 1 : 0; d = [];
+      if (slow > 1) { root.classList.add('lite'); try { sessionStorage.setItem(KEY, 1); } catch (e) { } return; }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
 if (EMBED) $('nav.top .logo').addEventListener('click', e => e.preventDefault());
 matchMedia('(max-width:900px)').addEventListener?.('change', () => refreshPreview({ now: true }));
 if ($('.side')) sideIO.observe($('.side'));
