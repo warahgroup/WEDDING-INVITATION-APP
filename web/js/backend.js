@@ -79,25 +79,34 @@
   BE.signOut = async () => { try { await api('/auth/v1/logout', { method: 'POST' }); } catch (e) { } clearSession(); };
 
   // ---- the couple's invitation
-  const TEXT_ONLY = ['rsvps', 'wishes', 'sample', 'privacyOk', 'privacyOk2', 'expired'];
+  const TEXT_ONLY = ['rsvps', 'wishes', 'sample', 'privacyOk', 'privacyOk2', 'checkedOk', 'expired'];
   const payload = S => { const d = {}; for (const k in S) if (!TEXT_ONLY.includes(k)) d[k] = S[k]; return d; };
-  const mainDate = S => { const f = (S.functions || []).find(f => /wedding|muhurth|kalyan|vivah|nikah|ceremony|marriage/i.test(f.name)) || (S.functions || [])[0]; return (f && f.date) || new Date().toISOString().slice(0, 10); };
   BE.myInvitations = () => api('/rest/v1/invitations?select=id,slug,published,wedding_date,updated_at,data->>bride,data->>groom&order=updated_at.desc');
   BE.loadInvitation = async id => {
-    const [row] = await api(`/rest/v1/invitations?id=eq.${id}&select=id,slug,published,data`);
+    const [row] = await api(`/rest/v1/invitations?id=eq.${id}&select=id,slug,published,updated_at,data`);
     if (!row) throw new Error('invitation not found');
-    BE.invId = row.id; BE.slug = row.slug; BE.published = row.published; localStorage.setItem(IKEY, row.id);
+    BE.invId = row.id; BE.slug = row.slug; BE.published = row.published; BE.updatedAt = row.updated_at; localStorage.setItem(IKEY, row.id);
     await BE.loadMediaMap();
     return row.data;
   };
   BE.saveInvitation = async (S, { publish } = {}) => {
-    const body = { data: payload(S), wedding_date: mainDate(S), tz: S.tz || 'Asia/Kolkata' };
+    const body = { data: payload(S), wedding_date: BE.weddingDate(S), // the date the app shows (app.js), so files are deleted exactly when the couple was told
+       tz: S.tz || 'Asia/Kolkata' };
     if (publish !== undefined) body.published = !!publish;
     let row;
     if (BE.invId) [row] = await api(`/rest/v1/invitations?id=eq.${BE.invId}&select=id,slug,published,media_delete_at`, { method: 'PATCH', body, prefer: 'return=representation' });
     if (!row) { [row] = await api('/rest/v1/invitations?select=id,slug,published,media_delete_at', { method: 'POST', body, prefer: 'return=representation' }); }
     BE.invId = row.id; BE.slug = row.slug; BE.published = row.published; localStorage.setItem(IKEY, row.id);
     return row;
+  };
+  BE.forget = () => { BE.invId = BE.slug = null; BE.published = false; BE.remote.clear(); localStorage.removeItem(IKEY); };
+  // files first (deleting the row alone would leave them in storage with nothing pointing to them), then the invitation
+  BE.deleteInvitation = async () => {
+    const id = BE.invId; if (!id) return;
+    for (const r of await BE.loadMediaMap()) await BE.removeMedia(r.client_id);
+    await api(`/rest/v1/invitations?id=eq.${id}`, { method: 'DELETE' });
+    if ((await api(`/rest/v1/invitations?id=eq.${id}&select=id`)).length) throw new Error('the server kept it');
+    BE.forget();
   };
   BE.guestLink = () => BE.slug ? `${location.origin}${location.pathname}#i/${BE.slug}` : '';
 

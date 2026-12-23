@@ -131,7 +131,7 @@
   <h1 style="margin-bottom:16px">Create your invitation</h1>
   <div class="builder">
     <div>
-      <div class="studio-bar"><button class="btn sm ghost" type="button" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M4 9h10a6 6 0 010 12h-3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg> Undo</button><button class="btn sm ghost" type="button" id="redoBtn" aria-label="Redo">Redo <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 14l5-5-5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M20 9H10a6 6 0 000 12h3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></button><button class="btn sm ghost" type="button" id="replayBtn">Replay opening</button><a class="btn sm ghost" href="#invite">Guest view</a></div>
+      <div class="studio-bar"><button class="btn sm ghost" type="button" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M4 9h10a6 6 0 010 12h-3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg> Undo</button><button class="btn sm ghost" type="button" id="redoBtn" aria-label="Redo">Redo <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 14l5-5-5-5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M20 9H10a6 6 0 000 12h3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></button><button class="btn sm ghost" type="button" id="replayBtn">Replay</button><a class="btn sm ghost" href="#invite">Guest view</a></div>
       <div class="steps" id="steps"></div>
       <div class="guide" id="guide"></div>
       <!-- 1 template -->
@@ -143,10 +143,10 @@
         <label>Message for guests<textarea data-f="message" maxlength="240"></textarea></label>
         <label>Hashtag <small>optional</small><input data-f="hashtag"></label>
         <div class="two"><label>Language guests see first<select id="langSel" data-f="lang"></select></label><label>Second language <small>optional, guests can switch</small><select id="lang2Sel" data-f="lang2"></select></label></div>
-        <div class="two"><label>Your WhatsApp number <small>guests send their reply here</small><input data-f="contact" inputmode="tel" autocomplete="tel" placeholder="98765 43210"></label><label>UPI ID for gifts <small>optional</small><input data-f="upi" placeholder="name@upi"></label></div></div>
+        <div class="two"><label>Your WhatsApp number <small>optional, guests can message you here</small><input data-f="contact" inputmode="tel" autocomplete="tel" placeholder="98765 43210"><small class="err" id="contactErr" hidden>Please enter a real mobile number (10 digits, or start with + and the country code).</small></label><label>UPI ID for gifts <small>optional</small><input data-f="upi" placeholder="name@bank" autocapitalize="none" autocomplete="off"><small class="err" id="upiErr" hidden>A UPI ID looks like name@bank.</small></label></div></div>
       <!-- 3 functions -->
       <div class="pane"><h2>Functions</h2><p class="mute">Add every function with its date and time. Guests tick the ones they will attend.</p>
-        <label class="maplink"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg> Google Maps link of the Mahal <small>open the Mahal in Google Maps, tap Share, copy the link and paste it here</small><input type="url" id="mapLinkIn" placeholder="https://maps.app.goo.gl/..." inputmode="url"><small class="err" id="mapErr" hidden>Please paste a Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps/).</small></label>
+        <label class="maplink"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg> Google Maps link of the Mahal <small>open the Mahal in Google Maps, tap Share, copy the link and paste it here. Used for every function at the Mahal; other venues open by their name and address</small><input type="url" id="mapLinkIn" placeholder="https://maps.app.goo.gl/..." inputmode="url"><small class="err" id="mapErr" hidden>Please paste a Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps/).</small></label>
         <label>Muhurtham time <small>optional, shown on the wedding date screen, e.g. 6:30 AM to 7:30 AM</small><input data-f="muhurtham" maxlength="60"></label>
         <div id="funcs" style="display:grid;gap:14px"></div>
         <button class="btn ghost" type="button" id="addFunc">+ Add a function</button></div>
@@ -175,7 +175,7 @@
       <div class="pane"><h2>Music</h2>
         <label class="drop" style="cursor:pointer"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg><b>Upload a song from your phone</b><small class="mute" id="musicName"></small><input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac"></label>
         <div id="trim" hidden style="display:grid;gap:10px">
-          <b>Drag the pink box to choose the 30 seconds that loop</b>
+          <b>Drag the box to choose the 30 seconds that loop</b>
           <div class="wave-box" id="waveBox" tabindex="0" aria-label="Music loop picker: use left and right arrows to move"><canvas id="wave"></canvas><div class="wave-sel" id="waveSel"></div><div class="wave-head" id="waveHead" hidden></div></div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" type="button" id="loopPlay">Play loop</button><button class="btn sm ghost" type="button" id="loopStop">Stop</button><span class="mute" id="trimLabel"></span></div>
         </div>
@@ -206,23 +206,25 @@
         <fieldset class="fs"><legend>Saved versions</legend><div class="linkbox"><input id="verName" placeholder="Name this version, e.g. Royal gold"><button class="btn sm" type="button" id="saveVer">Save version</button></div><div id="versions" class="vers"></div>
           <button class="btn sm ghost" type="button" id="stReset">Reset this template's design</button></fieldset></div>
       <!-- finish -->
-      <div class="pane finish"><h2>Your invitation is ready</h2>
+      <div class="pane finish"><h2>Check it, then send it</h2>
         <p class="mute">Watch it once from start to finish, then send it to your guests. Everything here is free.</p>
+        <div class="precheck" id="preCheck" hidden></div>
+        <label class="chk agree"><input type="checkbox" id="privOk2"><span>I agree to the <a href="#privacy" target="_blank">privacy policy</a> and have the right to share the photos, video and music I added.</span></label>
         <div class="fgrid">
           <button class="fbtn" type="button" id="finPreview"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><b>Watch full preview</b><span>Plays exactly as guests will see it</span></button>
           <button class="fbtn" type="button" id="finDownload"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><b>Download invitation</b><span>One file with everything inside; send it on WhatsApp</span></button>
           <button class="fbtn" type="button" id="finShare"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg><b>Share on WhatsApp</b><span id="finShareHint">Opens WhatsApp with your invitation</span></button>
           <a class="fbtn" href="#invite"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b>Open guest view</b><span>See the page your guests get</span></a>
         </div>
+        <div class="livenote" id="liveNote" hidden></div>
         <div class="linkbox" id="linkRow" hidden><input id="shareLink" readonly><button class="btn sm" type="button" id="copyShare" data-copy="">Copy link</button></div>
         <div class="qr" id="qr" hidden></div>
-        <label class="chk agree"><input type="checkbox" id="privOk2"> I agree to the <a href="#privacy" target="_blank">privacy policy</a> and have the right to share the photos, video and music I added.</label>
         <div class="morebox"><b>Fine-tune (optional)</b><div class="row"><button class="btn sm ghost" type="button" data-goto="5">Scenes and order</button><button class="btn sm ghost" type="button" data-goto="6">Colours, fonts and motion</button><a class="btn sm ghost" href="#dashboard">Guest replies</a></div></div>
         <div class="custombox"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><div><b>Want a design made only for you?</b><span>Custom design for ₹299. We will get back to you.</span></div><a class="btn sm" href="#custom">Request</a></div>
       </div>
     <div class="gnav-b" id="stepNav"></div>
     </div>
-    <aside class="side"><b>Live preview</b><button class="btn sm ghost pipbtn" type="button" id="pipSize">Bigger</button><div class="phone" id="prevPhone"></div><small class="mute">Every change shows here at once. Tap the right side for the next scene, left for back, hold to pause.</small></aside>
+    <aside class="side"><b>Live preview</b><div class="phone" id="prevPhone"></div><small class="mute">Every change shows here at once. Tap the right side for the next scene, left for back, hold to pause.</small></aside>
   </div>
 </div></div>
 
@@ -230,10 +232,12 @@
 
 <!-- GUEST -->
 <section class="view" id="invite"><div class="guest">
+  <div class="ownbar" id="ownBar" hidden><span>This is how your guests see it</span><a class="btn sm ghost" href="#create">Back to editing</a></div>
   <div class="langsw" id="gLang"></div>
   <div class="phone" id="gPhone"></div>
   <nav class="gbar" id="gBar" aria-label="Invitation shortcuts"></nav>
   <div id="guestBody">
+    <section class="gsec gmsg" id="gMsg" hidden></section>
     <section class="gsec" id="gFuncs"></section>
     <section class="gsec" id="gRsvp"></section>
     <section class="gsec" id="gGal"></section>
@@ -245,11 +249,13 @@
 <!-- DASHBOARD -->
 <section class="view" id="dashboard"><div class="band"><div class="wrap" style="display:grid;gap:22px">
   <h1>Replies and blessings</h1>
+  <div class="note dstate" id="dState" hidden></div>
   <div class="kpis" id="kpis"></div>
   <div class="note" id="dDel"></div>
   <div><h2 style="margin-bottom:14px">Seats by function</h2><div id="dBars"></div></div>
-  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2>Guest replies</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="csv">Copy for Excel</button><button class="btn sm ghost" type="button" id="dlAll">Download all photos</button></div></div><div class="dfilters" id="dFilters"></div><div class="tbl" id="dTable"></div></div>
+  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2>Guest replies</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="csv">Copy for Excel</button><button class="btn sm ghost" type="button" id="dlAll">Download photos and video</button></div></div><div class="dfilters" id="dFilters"></div><div class="tbl" id="dTable"></div></div>
   <div><h2 style="margin-bottom:12px">Blessings wall</h2><div class="tbl"><table><tbody id="dWishes"></tbody></table></div></div>
+  <div class="note danger" id="dangerBox" hidden><span><b>Delete this invitation</b><br>Removes the guest link, photos, video, music, replies and blessings for good.</span><button class="btn sm ghost" type="button" id="delInv">Delete invitation</button></div>
   <div class="note" id="simBox" style="display:grid;gap:10px"><b>Test the 3-day delete rule (Preview mode, this device only)</b><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="simConfirm" style="width:22px;min-height:0"> I understand this removes the photos, videos and song saved on this device</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" id="simulate">Pretend the wedding was 5 days ago</button><button class="btn sm ghost" type="button" id="resetAll">Reset to sample invitation</button></div></div>
 </div></div></section>
 <!-- SIGN UP -->
@@ -263,6 +269,7 @@
     <label class="chk"><input type="checkbox" id="auOk"> I agree to the <a href="#privacy" target="_blank">privacy policy</a>.</label><small class="err" id="auOkErr" hidden>Please tick to agree.</small>
     <button class="btn gbtn" type="submit"><svg viewBox="0 0 48 48" aria-hidden="true" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></button>
     <small class="mute" id="auNote"></small>
+    <p class="haveacc" id="haveAccRow" hidden>Already have an account? <button type="button" class="linkbtn" id="haveAcc" data-signin="#create">Sign in with Google</button></p>
   </form>
 </div></div></section>
 <!-- CUSTOM DESIGN -->
@@ -353,7 +360,7 @@
   <p>When this app runs without its server (as in this preview), everything you enter stays in your own browser on this device and nothing is uploaded anywhere. Clearing your browser data removes it.</p>
 </div></div></section>
 </main>
-<footer class="band"><div class="wrap"><b>MotionInvite is free.</b> Sample photos are placeholders until you add your own. <span class="flinks"><a href="https://wa.me/918754642928" target="_blank" rel="noopener">WhatsApp us: +91 87546 42928 (chat only, no calls)</a> · <a href="#custom">Custom design</a> · <a href="#privacy">Privacy policy</a> · <a href="#admin">Admin</a></span></div></footer>
+<footer class="band"><div class="wrap"><b>MotionInvite is free.</b> Sample photos are placeholders until you add your own. <span class="flinks"><a href="https://wa.me/918754642928" target="_blank" rel="noopener">WhatsApp us: +91 87546 42928 (chat only, no calls)</a> · <a href="#custom">Custom design</a> · <a href="#privacy">Privacy policy</a> <span id="footAdmin" hidden>· <a href="#admin">Admin</a></span></span></div></footer>
 
 <dialog id="dlg"><div class="phone dlg-phone" id="dlgPhone"></div><div class="dlg-bar"><button class="btn gold" type="button" id="dlgUse">Use this template</button><button class="btn ghost" style="background:#fff;color:#000" type="button" id="dlgClose">Close</button></div></dialog>
 <dialog id="lb" class="lightbox"><div id="lbBody"></div><div class="dlg-bar"><button class="btn ghost" style="background:#fff;color:#000" type="button" data-close>Close</button></div></dialog>
