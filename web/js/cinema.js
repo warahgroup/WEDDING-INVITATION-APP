@@ -388,26 +388,41 @@
   }
 
   /* ================= PARALLAX ================= */
+  // Moving the layers from script makes the browser re-plan the whole page for every picture, so script only runs while
+  // the mouse or the phone is really moving. The gentle drift in between is handed to the graphics chip (el.animate)
+  const DRIFT = 22000, driftAt = f => [Math.sin(f * 2 * Math.PI) * .5, Math.cos(f * 2 * Math.PI) * .4];
   class Depth {
     constructor(film, items, amp) {
-      this.film = film; this.items = items; this.amp = amp; this.tx = 0; this.ty = 0; this.x = 0; this.y = 0; this.last = 0; this.on = true;
+      this.film = film; this.items = items.filter(([el]) => el); this.amp = amp; this.tx = 0; this.ty = 0; this.x = 0; this.y = 0; this.last = -1e4; this.on = true; this.drift = null;
       if (reduced() || amp <= 0) return;
-      this.mv = e => { const r = film.getBoundingClientRect(); this.tx = ((e.clientX - r.left) / r.width - .5) * 2; this.ty = ((e.clientY - r.top) / r.height - .5) * 2; this.last = performance.now(); };
+      this.mv = e => { const r = film.getBoundingClientRect(); this.aim(((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2); };
       film.addEventListener('pointermove', this.mv, { passive: true });
-      this.or = e => { if (e.gamma == null) return; this.tx = Math.max(-1, Math.min(1, e.gamma / 25)); this.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 25)); this.last = performance.now(); };
+      // a hand is never perfectly still: small tilts are left to the drift
+      this.or = e => { if (e.gamma == null || document.documentElement.classList.contains('lite')) return; const x = Math.max(-1, Math.min(1, e.gamma / 25)), y = Math.max(-1, Math.min(1, (e.beta - 45) / 25)); if (this.ox != null && Math.hypot(x - this.ox, y - this.oy) < .12) return; const first = this.ox == null; this.ox = x; this.oy = y; if (!first) this.aim(x, y); };
       try { addEventListener('deviceorientation', this.or); } catch (e) { }
+      this.wake();
+    }
+    css(x, y, d, rot) { return `translate3d(${(-x * d * this.amp).toFixed(2)}px,${(-y * d * this.amp).toFixed(2)}px,0)${rot ? ` rotateY(${(x * rot).toFixed(2)}deg) rotateX(${(-y * rot).toFixed(2)}deg)` : ''}`; }
+    aim(x, y) { this.tx = x; this.ty = y; this.last = performance.now(); this.wake(); }
+    now() { return this.drift ? driftAt(((this.drift[0].currentTime || 0) % DRIFT) / DRIFT) : [this.x, this.y]; }
+    wake() {
+      if (this.raf || !this.on || this.film.classList.contains('paused')) return;
+      if (this.drift) { [this.x, this.y] = this.now(); this.put(); this.drift.forEach(a => a.cancel()); this.drift = null; }
       const loop = t => {
-        if (!this.on) return;
-        if (film.classList.contains('paused') || !film.isConnected || document.hidden) { this.raf = requestAnimationFrame(loop); return; } // paused or off screen: no work
-        if (t - this.last > 2500) { this.tx = Math.sin(t / 3100) * .5; this.ty = Math.cos(t / 3900) * .4; }
-        this.x += (this.tx - this.x) * .06; this.y += (this.ty - this.y) * .06;
-        for (const [el, d, rot] of this.items) if (el) el.style.transform = `translate3d(${(-this.x * d * this.amp).toFixed(2)}px,${(-this.y * d * this.amp).toFixed(2)}px,0)${rot ? ` rotateY(${(this.x * rot).toFixed(2)}deg) rotateX(${(-this.y * rot).toFixed(2)}deg)` : ''}`;
+        this.raf = 0; if (!this.on || !this.film.isConnected) return;
+        if (!this.film.classList.contains('paused') && !document.hidden) { // paused or off screen: no work
+          const idle = t - this.last > 2500; if (idle) [this.tx, this.ty] = driftAt(0);
+          this.x += (this.tx - this.x) * .06; this.y += (this.ty - this.y) * .06; this.put();
+          if (idle && Math.hypot(this.tx - this.x, this.ty - this.y) < .01) { this.float(); return; }
+        }
         this.raf = requestAnimationFrame(loop);
       };
       this.raf = requestAnimationFrame(loop);
     }
-    get px() { return this.x; } get py() { return this.y; }
-    stop() { this.on = false; cancelAnimationFrame(this.raf); this.mv && this.film.removeEventListener('pointermove', this.mv); this.or && removeEventListener('deviceorientation', this.or); }
+    put() { for (const [el, d, rot] of this.items) el.style.transform = this.css(this.x, this.y, d, rot); }
+    float() { this.drift = this.items.map(([el, d, rot]) => el.animate(Array.from({ length: 25 }, (_, k) => ({ transform: this.css(...driftAt(k / 24), d, rot) })), { duration: DRIFT, iterations: Infinity })); if (!this.drift.length) this.drift = null; }
+    get px() { return this.now()[0]; } get py() { return this.now()[1]; }
+    stop() { this.on = false; cancelAnimationFrame(this.raf); this.drift && this.drift.forEach(a => a.cancel()); this.drift = null; this.mv && this.film.removeEventListener('pointermove', this.mv); this.or && removeEventListener('deviceorientation', this.or); }
   }
 
   /* ================= PARTICLES (single canvas, sprite based) ================= */

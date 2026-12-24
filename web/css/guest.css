@@ -223,14 +223,21 @@ body.guest-link nav.top .links,body.guest-link nav.top .acct,body.guest-link foo
   body .side .phone{width:100%;box-shadow:0 14px 30px -14px #0007}
   body .fab{display:none!important}
 }
-/* phones and touch screens: the small template cards keep their artwork still (only the names move). 25 cards of
-   moving line art kept a phone's processor busy and made the page hang; the full invitation still moves */
+/* the small template cards keep their artwork still: 25 cards of moving line art redrew the whole page for every
+   picture and made both phones and computers hang. With a mouse or keyboard, the card you point at comes alive */
 @media (max-width:900px),(pointer:coarse){
   /* no animation at all on the small cards (a paused animation still costs the phone a layer per moving part) */
   .film.mf *,.film.mf *::before,.film.mf *::after{animation:none!important;transition:none!important}
-  .film.mf canvas{display:none}
-  .mini{content-visibility:auto;contain-intrinsic-size:auto 320px}
 }
+@media (min-width:901px) and (pointer:fine){
+  [data-tpl]:not(:hover):not(:focus-visible) .film.mf *,[data-tpl]:not(:hover):not(:focus-visible) .film.mf *::before,[data-tpl]:not(:hover):not(:focus-visible) .film.mf *::after{animation:none!important}
+}
+/* lines that draw themselves are shown complete wherever the artwork is still */
+.film.mf svg.lx .ldraw .lg,.lite .film svg.lx .ldraw .lg{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}
+/* cards out of view are not drawn at all */
+.paused-all>.film{content-visibility:hidden}
+.lite #bgfx{display:none}
+.lite .film .ta-shimmer .g{animation-iteration-count:1!important}
 /* phones: the page-wide falling blossoms are left out (they made every scroll repaint the whole page);
    the invitations keep their own floating flowers */
 @media (max-width:900px),(pointer:coarse){#bgfx{display:none}}
