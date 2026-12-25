@@ -289,10 +289,18 @@ function look(t, pure) {
 const tvars = (lk, langs) => { const f = fontStacks(lk.fh, lk.fb, langs); return `--t-bg:${lk.p.bg};--t-bg2:${lk.p.bg2};--t-ink:${lk.p.ink};--t-acc:${lk.p.acc};--t-acc2:${lk.p.acc2};--fh:${f.h};--fb:${f.b};--ts:${lk.ts}`; };
 const darkPal = p => lum(p.bg) < .2;
 
+// the moment a function starts, in the wedding's time zone: a guest abroad must not see a countdown to their own 6:30 AM
+function startOf(f) {
+  const u = Date.parse(`${f.date}T${f.time || '00:00'}:00Z`); if (isNaN(u)) return new Date(NaN);
+  try {
+    const off = t => { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: S.tz || 'Asia/Kolkata', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(t)).forEach(x => { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t; };
+    return new Date(u - off(u - off(u)));
+  } catch (e) { return new Date(`${f.date}T${f.time || '00:00'}`); }
+}
 function countdown() {
-  const f = [...S.functions].filter(f => f.date).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).find(f => new Date(f.date + 'T' + (f.time || '00:00')) > new Date()) || S.functions[0];
+  const f = [...S.functions].filter(f => f.date).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).find(f => startOf(f) > new Date()) || S.functions[0];
   if (!f || !f.date) return { d: 0, h: 0, m: 0, s: 0, f };
-  const ms = Math.max(0, new Date(f.date + 'T' + (f.time || '00:00')) - new Date());
+  const ms = Math.max(0, startOf(f) - new Date());
   return { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60, f };
 }
 // the main ceremony. "Wedding reception" or "Engagement ceremony" must not win over the wedding itself
@@ -434,7 +442,7 @@ class Film {
   async opening(waitTap) {
     const lk = this.lk, id = lk.open, O = C.OPEN[id], mf = mainFn() || {};
     const names = [S.bride || 'Bride', S.groom || 'Groom'];
-    const ctx = { guest: waitTap, tap: this.tr('tap'), n1: names[0], n2: names[1], i1: C.graphemes(names[0])[0] || '', i2: C.graphemes(names[1])[0] || '', together: this.tr('together'), date: '', inv: this.lang === 'en' ? 'Wedding invitation' : this.tr('together'), studio: this.lang === 'en' ? 'Two families present' : this.tr('together'), uid: this.uid, burst: (x, y, n) => this.fx && this.fx.burst(x, y, n, (this.lk.w.tap || 'gold')) };
+    const ctx = { guest: waitTap, tap: this.tr('tap'), dear: waitTap && this.o.guest ? dearGuest(k => this.tr(k)) : '', n1: names[0], n2: names[1], i1: C.graphemes(names[0])[0] || '', i2: C.graphemes(names[1])[0] || '', together: this.tr('together'), date: '', inv: this.lang === 'en' ? 'Wedding invitation' : this.tr('together'), studio: this.lang === 'en' ? 'Two families present' : this.tr('together'), uid: this.uid, burst: (x, y, n) => this.fx && this.fx.burst(x, y, n, (this.lk.w.tap || 'gold')) };
     const op = document.createElement('div'); op.className = 'op op-' + id; op.innerHTML = O.html(ctx); this.film.appendChild(op); this.op = op;
     this.go(0, true);
     const run = async () => { op.classList.add('go'); if (C.reduced()) { await C.an(op, [{ opacity: 1 }, { opacity: 0 }], 400); } else await O.run(op, ctx); const mine = this.op === op; op.remove(); if (mine) { this.op = null; if (!this.dead) this.go(0); } };
@@ -1138,13 +1146,38 @@ function renderShare() {
   const base = liveLink();
   $('#liveNote').innerHTML = base ? `<b>Your guest link is on.</b> Anyone with the link sees your invitation, and every change you make here shows on it. <button type="button" class="btn sm ghost" id="unpub">Turn the link off</button>` : SRV() ? '<b>Not shared yet.</b> Tap Share on WhatsApp to turn on your guest link. Until then only you can see this invitation.' : '';
   $('#liveNote').hidden = !SRV(); renderCheck();
-  $('#linkRow').hidden = !base; $('#shareLink').value = base; $('#copyShare').dataset.copy = base;
+  renderNames(); $('#linkRow').hidden = !base; $('#shareLink').value = base; $('#copyShare').dataset.copy = base;
   $('#finShareHint').textContent = SRV() ? 'Sends your guest link. Replies come to your Replies page' : 'Sends the invitation file on WhatsApp';
   $('#privOk2').checked = !!S.privacyOk2;
   const q = $('#qr'); q.innerHTML = ''; q.hidden = !(base && window.QRCode);
   if (base && window.QRCode) { try { new QRCode(q, { text: base, width: 150, height: 150, colorDark: '#111111', colorLight: '#ffffff' }); } catch (e) { } }
 }
 const liveLink = () => SRV() && BE.slug && BE.published ? BE.guestLink() : '';
+// guests invited by name. The list stays on this device: the invitation itself is readable by every guest, so names never go in it
+const GKEY = 'invitereel.guests';
+const guestNames = () => { try { return (JSON.parse(localStorage.getItem(GKEY)) || {})[BE.invId] || []; } catch (e) { return []; } };
+const setGuestNames = l => { try { localStorage.setItem(GKEY, JSON.stringify({ [BE.invId]: l })); } catch (e) { toast('Could not keep the list on this device'); } renderNames(); };
+const openWa = text => { const u = 'https://wa.me/?text=' + encodeURIComponent(text); if (!window.open(u, '_blank')) location.href = u; };
+function renderNames() {
+  const box = $('#nameBox'); box.hidden = !liveLink(); if (box.hidden) return;
+  const l = guestNames(), sent = l.filter(g => g.sent).length;
+  $('#nameCount').textContent = l.length ? `${sent} of ${l.length} sent` : '';
+  $('#nameList').innerHTML = l.map((g, i) => `<li><span><b>${esc(g.n)}</b>${g.sent ? '<small>Sent</small>' : ''}</span><button type="button" class="btn sm ${g.sent ? 'ghost' : ''}" data-gsend="${i}">${g.sent ? 'Send again' : 'Send'}</button><button type="button" class="btn sm ghost" data-copy="${esc(BE.guestLink(g.n))}">Copy</button><button type="button" class="btn sm ghost" data-gdel="${i}" aria-label="Remove ${esc(g.n)}">×</button></li>`).join('');
+}
+$('#nameForm').addEventListener('submit', e => {
+  e.preventDefault(); const l = guestNames(), seen = new Set(l.map(g => g.n.toLowerCase()));
+  const add = $('#nameIn').value.split(/[\n;]+/).map(n => n.replace(/\s+/g, ' ').trim().slice(0, 60)).filter(n => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+  if (!add.length) { toast($('#nameIn').value.trim() ? 'Already in your list' : 'Type a guest’s name first'); return; }
+  $('#nameIn').value = ''; setGuestNames([...add.map(n => ({ n })), ...l]);
+});
+$('#nameList').addEventListener('click', e => {
+  const s = e.target.closest('[data-gsend]'), d = e.target.closest('[data-gdel]'), l = guestNames();
+  if (d) { l.splice(+d.dataset.gdel, 1); setGuestNames(l); return; }
+  if (!s || needAgree()) return;
+  const g = l[+s.dataset.gsend]; if (!g) return;
+  g.sent = Date.now(); setGuestNames(l); autoSave(0);
+  openWa(`Dear ${g.n}, ${S.bride} & ${S.groom} invite you to their wedding. Open your invitation: ${BE.guestLink(g.n)}`);
+});
 const nudge = (el, msg) => { toast(msg); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 700); return true; };
 // what still looks unfinished before it goes to guests. must: cannot be right; the rest the couple may confirm as correct
 function leftovers() {
@@ -1185,7 +1218,7 @@ const blobToData = b => new Promise((res, rej) => { const r = new FileReader(); 
 function cleanBody() {
   const c = document.body.cloneNode(true);
   c.querySelectorAll('script, .toast, .spark, .op, dialog[open]').forEach(n => n.tagName === 'DIALOG' ? n.removeAttribute('open') : n.remove());
-  c.querySelectorAll('.phone, #tgrid, #hgal, #tplMinis, #bgfx, #marq, #funcs, #photoSlots, #videoSlot, #mahalSlot, #sceneList, #dTable, #adminBody, #reviewBody').forEach(n => { n.innerHTML = ''; n.removeAttribute('data-built'); });
+  c.querySelectorAll('.phone, #tgrid, #hgal, #tplMinis, #bgfx, #marq, #funcs, #photoSlots, #videoSlot, #mahalSlot, #sceneList, #nameList, #dTable, #adminBody, #reviewBody').forEach(n => { n.innerHTML = ''; n.removeAttribute('data-built'); });
   c.querySelectorAll('.view.on').forEach(n => n.classList.remove('on'));
   c.className = '';
   return c.innerHTML;
@@ -1216,7 +1249,7 @@ $('#finShare').addEventListener('click', async () => {
   if (needAgree()) return;
   const names = `${S.bride} & ${S.groom}`;
   if (SRV()) {
-    const btn = $('#finShare'), send = link => { const u = 'https://wa.me/?text=' + encodeURIComponent(`${names} invite you to their wedding. Open the invitation: ${link}`); if (!window.open(u, '_blank')) location.href = u; };
+    const btn = $('#finShare'), send = link => openWa(`${names} invite you to their wedding. Open the invitation: ${link}`);
     if (liveLink()) { autoSave(0); send(liveLink()); return; }
     if (btn.disabled) return; btn.disabled = true; $('#finShareHint').textContent = 'Getting your guest link ready…';
     try { await serverSave({ publish: true }); renderShare(); send(liveLink()); }
@@ -1239,6 +1272,20 @@ document.addEventListener('click', async e => {
 $('#privOk2').addEventListener('change', e => { S.privacyOk2 = e.target.checked; save(); });
 /* ---------------- GUEST INVITATION ---------------- */
 let gFilm, gLang, gStarted = false;
+// the guest a personal link was made out to
+const guestTo = () => (window.BE && BE.guestName) || '';
+const dearGuest = tr => guestTo() ? `${tr('dear')} ${guestTo()}` : '';
+let gCdT;
+function renderGCount(tr) {
+  const box = $('#gCount'), c0 = countdown(), f = c0.f; clearInterval(gCdT);
+  box.hidden = !f || !f.date || !(startOf(f) > new Date()); if (box.hidden) return;
+  box.innerHTML = `<div class="gcd" role="timer" aria-live="off">${['d', 'h', 'm', 's'].map(k => `<span><b data-gcd="${k}">${c0[k]}</b><small>${esc(tr(k))}</small></span>`).join('')}</div><p><b>${esc(f.name)}</b> · ${esc(fmtDate(f.date, gLang))}</p>`;
+  gCdT = setInterval(() => {
+    if (!$('#invite').classList.contains('on')) { clearInterval(gCdT); return; }
+    const c = countdown(); if (c.f !== f || !(startOf(f) > new Date())) { renderGCount(tr); return; } // this one has begun: count to the next
+    $$('[data-gcd]', box).forEach(b => { const v = String(c[b.dataset.gcd]); if (b.textContent !== v) b.textContent = v; });
+  }, 1000);
+}
 async function renderGuest() {
   gLang = gLang || S.lang;
   const tr = k => (L[gLang] || L.en)[k] || L.en[k];
@@ -1253,10 +1300,11 @@ async function renderGuest() {
   await gFilm.render();
   const g = $('#guestBody'); g.dir = L[gLang]?.rtl ? 'rtl' : 'ltr'; g.style.fontFamily = langFont(gLang) + '"DM Sans",sans-serif';
   g.style.setProperty('--brand', t.p.acc === '#fff3e0' ? t.p.bg : t.p.acc);
-  $('#gMsg').hidden = !(S.message || '').trim(); $('#gMsg').innerHTML = `<p>${esc(S.message || '')}</p><b>${esc(S.bride)} ${esc(tr('and'))} ${esc(S.groom)}</b>`;
+  $('#gMsg').hidden = !(S.message || '').trim() && !guestTo(); $('#gMsg').innerHTML = `${guestTo() ? `<h2 class="gdear">${esc(dearGuest(tr))}</h2>` : ''}<p>${esc(S.message || '')}</p><b>${esc(S.bride)} ${esc(tr('and'))} ${esc(S.groom)}</b>`;
+  renderGCount(tr);
   $('#gFuncs').hidden = !S.functions.length;
   $('#gFuncs').innerHTML = `<h2>${ICON.cal}${esc(tr('funcs'))}</h2>` + S.functions.map((f, i) => `<article class="ev" style="--evc:${i % 2 ? t.p.acc2 : t.p.acc}"><h3><span class="fic">${licon(f)}</span>${esc(f.name)}</h3><div class="when">${esc(fmtDate(f.date, gLang))} · ${esc(fmtTime(f.time, gLang))}</div>${f.desc ? `<p class="desc">${esc(f.desc)}</p>` : ''}
-    ${hasPlace(f) ? `<a class="venue" href="${mapsLink(f)}" target="_blank" rel="noopener">${ICON.pin}<span><b>${esc(f.venue || f.address || tr('mahal') || 'Mahal location')}</b>${f.venue && f.address ? `<small>${esc(f.address)}</small>` : ''}<small>${esc(tr('dir'))}</small></span></a>` : ''}
+    ${hasPlace(f) ? `<a class="venue" href="${mapsLink(f)}" target="_blank" rel="noopener">${ICON.pin}<span><b>${esc(f.venue || f.address || tr('mahal') || 'Mahal location')}</b>${restOfAddress(f) ? `<small>${esc(restOfAddress(f))}</small>` : ''}</span></a>` : ''}
     ${f.dress ? `<div><b>${esc(tr('dress'))}:</b> ${esc(f.dress)}</div>` : ''}
     <div class="acts">${hasPlace(f) ? `<a class="btn sm" href="${mapsLink(f)}" target="_blank" rel="noopener">${esc(tr('dir'))}</a>` : ''}<a class="btn sm ghost" href="${calLink(f)}" target="_blank" rel="noopener">${esc(tr('cal'))}</a></div></article>`).join('');
   renderRsvp(tr);
@@ -1273,6 +1321,8 @@ async function renderGuest() {
   $('#gGift').innerHTML = `<h2>${esc(S.upi ? tr('gift') : tr('contact'))}</h2><div class="gift"><div class="qr" id="gQr"></div><div>${S.upi ? `<p><b>UPI:</b> ${esc(S.upi)}</p><button class="btn sm ghost" type="button" data-copy="${esc(S.upi)}">Copy UPI ID</button>` : ''}${S.contact ? `<p style="margin-top:12px"><b>${esc(tr('contact'))}:</b> ${waNumber(S.contact) ? `<a href="https://wa.me/${waNumber(S.contact)}" target="_blank" rel="noopener">WhatsApp ${esc(S.contact)}</a>` : esc(S.contact)}</p>` : ''}</div></div>`;
   $('#gQr').hidden = !S.upi || !window.QRCode; if (!window.QRCode) { } else if (S.upi) try { new QRCode($('#gQr'), { text: `upi://pay?pa=${S.upi}&pn=${encodeURIComponent(S.bride + ' ' + S.groom)}`, width: 150, height: 150 }); } catch (e) { }
 }
+// the address without the venue name in front of it, which is already the line above
+const restOfAddress = f => { const v = (f.venue || '').trim(), a = (f.address || '').trim(); if (!v || !a) return ''; return a.toLowerCase().startsWith(v.toLowerCase()) ? a.slice(v.length).replace(/^[\s,.-]+/, '') : a; };
 // fixed bottom bar for guests: invitation, photos, video, and the Mahal straight in Google Maps
 function renderGBar(tr) {
   const mf = mainFn() || {}, has = k => gFilm && gFilm.scenes && gFilm.scenes.some(s => s.k === k);
@@ -1282,7 +1332,7 @@ function renderGBar(tr) {
 $('#gBar').addEventListener('click', e => { if (e.target.closest('[data-grsvp]')) { $('#gRsvp').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } const b = e.target.closest('[data-gb]'); if (!b || !gFilm) return; $('#gPhone').scrollIntoView({ behavior: 'smooth', block: innerWidth <= 560 ? 'start' : 'center' }); gFilm.jump(b.dataset.gb); $$('#gBar [data-gb]').forEach(x => x.toggleAttribute('aria-current', x === b)); });
 $('#gLang').addEventListener('click', e => { const b = e.target.closest('[data-gl]'); if (!b) return; gLang = b.dataset.gl; renderGuest(); });
 let myReply = null;
-const newReply = () => ({ name: '', status: '', fns: [], extra: 0, food: 'veg', msg: '' });
+const newReply = () => ({ name: guestTo(), status: '', fns: [], extra: 0, food: 'veg', msg: '' });
 // guest reply: 1 attendance checklist, 2 name (required), 3 confirm. Saved for the couple's dashboard only.
 // a downloaded invitation sends replies on WhatsApp, so without the couple's number there is nowhere to send one
 const noReply = () => !!EMBED && !waNumber(S.contact);
@@ -1298,7 +1348,7 @@ function renderRsvp(tr) {
     <fieldset class="rfns" ${r.status === 'no' ? 'disabled hidden' : ''}>${S.functions.length ? `<legend class="mute">${esc(tr('pick'))}</legend>` : ''}
     ${S.functions.map(f => `<label class="ck ${r.fns.includes(f.id) ? 'on' : ''}"><input type="checkbox" data-fid="${f.id}" ${r.fns.includes(f.id) ? 'checked' : ''}><span class="lab">${esc(f.name)}<small>${esc(fmtDate(f.date, gLang))} · ${esc(fmtTime(f.time, gLang))}</small></span></label>`).join('')}
     <label class="extra">${esc(tr('extra') || 'People coming with you')}<span class="step"><button type="button" data-x="-1" aria-label="Fewer">−</button><b id="rExtra">${r.extra}</b><button type="button" data-x="1" aria-label="More">+</button></span></label></fieldset>
-    <label>${esc(tr('name'))} <small class="req">*</small><input id="rName" required maxlength="80" value="${esc(r.name)}" autocomplete="name" aria-required="true"><small class="err" id="rErr" hidden>${esc(tr('nameReq') || 'Please enter your name so the couple knows who replied.')}</small></label>
+    <label><span>${esc(tr('name'))} <small class="req">*</small></span><input id="rName" required maxlength="80" value="${esc(r.name)}" autocomplete="name" aria-required="true"><small class="err" id="rErr" hidden>${esc(tr('nameReq') || 'Please enter your name so the couple knows who replied.')}</small></label>
     <div class="rfood" ${r.status === 'no' ? 'hidden' : ''}><b>${esc(tr('food'))}</b><div class="seg" style="margin-top:6px">${['veg', 'nonveg'].map(k => `<button type="button" data-food="${k}" aria-pressed="${r.food === k}">${esc(tr(k))}</button>`).join('')}</div></div>
     <label>${esc(tr('msg'))}<textarea id="rMsg" maxlength="500">${esc(r.msg)}</textarea></label>
     <small class="mute">${EMBED ? 'Your reply opens in WhatsApp for you to send to the couple.' : 'Your name and reply are shared only with the couple.'} <a href="${POLICY}" target="_blank" rel="noopener">Privacy policy</a></small>
@@ -1339,12 +1389,13 @@ function confetti(x, y) {
   for (let i = 0; i < 30; i++) { const s = document.createElement('i'); s.className = 'spark'; s.style.cssText = `left:${x}px;top:${y}px;width:9px;height:12px;border-radius:2px;background:${['#ff4f8b', '#ffb627', '#3a86ff', '#06d6a0'][i % 4]};--x:${rnd(-160, 160)}px;--y:${rnd(-140, 120)}px;animation-duration:1.2s`; document.body.appendChild(s); setTimeout(() => s.remove(), 1300); }
 }
 function renderWall() {
-  $('#wall').innerHTML = S.wishes.slice(-10).map((w, i) => `<div class="w" style="left:${(i * 37) % 55 + 4}%;animation-delay:${-i * 3.2}s"><b>${esc(w.name)}</b>${esc(w.text)}</div>`).join('');
+  $('#wall').innerHTML = S.wishes.slice().reverse().map(w => `<div class="bless"><b>${esc(w.name)}</b>${esc(w.text)}</div>`).join('');
+  $('#wall').hidden = !S.wishes.length;
 }
 $('#wishForm').addEventListener('submit', async e => {
   e.preventDefault(); const v = $('#wishIn').value.trim(), b = $('#wishBtn'); if (!v || b.disabled) return;
   if (!GUESTLINK && SRV()) { toast('This is only your preview. Blessings your guests post from the link appear here.'); return; }
-  const w = { name: (myReply && myReply.name) || 'Guest', text: v.slice(0, 140) };
+  const w = { name: (myReply && myReply.name) || guestTo() || 'Guest', text: v.slice(0, 140) };
   if (GUESTLINK) { b.disabled = true; try { await BE.postWish(BE.guestSlug, w.name, w.text); } catch (err) { toast(netMsg(err, 'Your blessing was not posted.')); return; } finally { b.disabled = false; } }
   S.wishes.push(w); save(); $('#wishIn').value = ''; renderWall(); toast('♥');
 });
@@ -1401,7 +1452,7 @@ $('#dlAll').addEventListener('click', async e => {
 $('#dState').addEventListener('click', e => { if (e.target.closest('[data-finish]')) openStep(7); });
 const openStep = n => { step = n; try { localStorage.setItem('invitereel.step', n); } catch (e) { } location.hash = 'create'; };
 // start again on this device with the example invitation
-const freshStart = () => { S = sample(); if (SRV()) { S.rsvps = []; S.wishes = []; } migrate(); waveBuf = null; urlCache.clear(); prevFirst = true; doneSteps = new Set(); step = 0; localStorage.removeItem('invitereel.done'); localStorage.removeItem('invitereel.step'); localStorage.removeItem(DIRTY); clearTimeout(autoT); edits = savedEdits = 0; saveLocal(); Hist.init(); };
+const freshStart = () => { S = sample(); localStorage.removeItem(GKEY); if (SRV()) { S.rsvps = []; S.wishes = []; } migrate(); waveBuf = null; urlCache.clear(); prevFirst = true; doneSteps = new Set(); step = 0; localStorage.removeItem('invitereel.done'); localStorage.removeItem('invitereel.step'); localStorage.removeItem(DIRTY); clearTimeout(autoT); edits = savedEdits = 0; saveLocal(); Hist.init(); };
 $('#delInv').addEventListener('click', async e => {
   const b = e.currentTarget; if (b.disabled || !confirm('Delete this invitation for good? The guest link stops working, and the photos, video, music, guest replies and blessings are deleted. This cannot be undone.')) return;
   b.disabled = true; clearTimeout(autoT);
@@ -1618,8 +1669,8 @@ function route() {
   // already signed in (for example after pressing Back past the sign-in): skip the sign-up page
   if (!GUESTLINK && v === 'signup' && hasAccount()) { const back = sessionStorage.getItem('invitereel.after') || '#create'; sessionStorage.removeItem('invitereel.after'); history.replaceState(null, '', back); v = back.slice(1); }
   if (location.hash.startsWith('#h-')) return;
-  if (!EMBED && !GUESTLINK && /^#i\/[a-z0-9-]{6,60}$/.test(location.hash)) { location.reload(); return; } // a guest link pasted into an open tab
-  if (!EMBED && GUESTLINK && location.hash !== '#i/' + BE.guestSlug) { location.reload(); return; } // leaving a guest link
+  if (!EMBED && !GUESTLINK && /^#i\/[a-z0-9-]{6,60}(\/|$)/.test(location.hash)) { location.reload(); return; } // a guest link pasted into an open tab
+  if (!EMBED && GUESTLINK && location.hash.split('/')[1] !== BE.guestSlug) { location.reload(); return; } // leaving a guest link
   if (!GUESTLINK && ['create', 'dashboard'].includes(v)) { try { localStorage.setItem('invitereel.lastView', v); } catch (e) { } }
   if (v === 'create' && history.state && typeof history.state.step === 'number') step = history.state.step;
   else if (v === 'create' && !history.state) history.replaceState({ step }, '', '#create');

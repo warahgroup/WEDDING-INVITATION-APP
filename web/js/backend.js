@@ -6,7 +6,7 @@
   const C = window.IR_CONFIG || {};
   const URL0 = (C.supabaseUrl || '').replace(/\/$/, ''), KEY = C.supabaseAnonKey || '', MEDIA = (C.mediaUrl || '').replace(/\/$/, '');
   const SKEY = 'invitereel.session', IKEY = 'invitereel.inv';
-  const BE = window.BE = { ready: !!(URL0 && KEY), mediaReady: !!(URL0 && KEY && MEDIA), user: null, role: 'anon', invId: localStorage.getItem(IKEY) || null, slug: null, guestSlug: null, authError: null };
+  const BE = window.BE = { ready: !!(URL0 && KEY), mediaReady: !!(URL0 && KEY && MEDIA), user: null, role: 'anon', invId: localStorage.getItem(IKEY) || null, slug: null, guestSlug: null, guestName: '', authError: null };
   if (!BE.ready) return;
 
   // ---- session from the Google sign-in redirect (#access_token=...)
@@ -22,8 +22,9 @@
     history.replaceState(null, '', location.pathname + location.search + (localStorage.getItem('invitereel.afterLogin') || '#create'));
     localStorage.removeItem('invitereel.afterLogin');
   }
-  const m = location.hash.match(/^#i\/([a-z0-9-]{6,60})$/);
-  if (m) BE.guestSlug = m[1];
+  // #i/<code> is the couple's guest link; #i/<code>/<name> is the same link made out to one guest
+  const m = location.hash.match(/^#i\/([a-z0-9-]{6,60})(?:\/(.*))?$/);
+  if (m) { BE.guestSlug = m[1]; try { BE.guestName = decodeURIComponent(m[2] || '').replace(/\s+/g, ' ').trim().slice(0, 60); } catch (e) { /* a link cut short in a chat still opens, just without the name */ } }
 
   // stay signed in: one refresh at a time (two parallel refreshes with the same token made the second fail and signed the
   // couple out), and a network failure never signs anyone out; only the server saying the sign-in is invalid does
@@ -108,7 +109,9 @@
     if ((await api(`/rest/v1/invitations?id=eq.${id}&select=id`)).length) throw new Error('the server kept it');
     BE.forget();
   };
-  BE.guestLink = () => BE.slug ? `${location.origin}${location.pathname}#i/${BE.slug}` : '';
+  // encodeURIComponent leaves !'()* alone, and WhatsApp drops a closing bracket from the end of a link
+  const linkPart = s => encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  BE.guestLink = name => BE.slug ? `${location.origin}${location.pathname}#i/${BE.slug}${name ? '/' + linkPart(name) : ''}` : '';
 
   // ---- media (Supabase Storage via the "media" Edge Function)
   BE.remote = new Map();

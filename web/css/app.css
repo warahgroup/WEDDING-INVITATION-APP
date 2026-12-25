@@ -363,10 +363,11 @@ main,nav,footer{position:relative;z-index:1}
 .done .ckmark{stroke-dasharray:60;stroke-dashoffset:60;animation:draw 1s .2s forwards}
 .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .gal>*{aspect-ratio:1;object-fit:cover;width:100%;height:100%;border-radius:10px;cursor:pointer}
-.wall{position:relative;min-height:240px;border-radius:22px;background:linear-gradient(#1b0b2e,#3a1240);overflow:hidden;padding:14px}
-.wall .w{position:absolute;max-width:62%;padding:10px 12px;border-radius:14px;background:#fff3c4;color:#3a1a00;font-size:14px;box-shadow:0 0 22px #ffcf4a99;animation:lanternup 16s linear infinite}
-.wall .w b{display:block;font-size:12px}
-@keyframes lanternup{from{transform:translateY(260px)}to{transform:translateY(-200px)}}
+.wall{display:grid;gap:10px;max-height:420px;overflow-y:auto;border-radius:22px;background:linear-gradient(#1b0b2e,#3a1240);padding:14px}
+.wall[hidden]{display:none}
+.wall .bless{justify-self:start;max-width:86%;padding:10px 14px;border-radius:16px 16px 16px 4px;background:#fff3c4;color:#3a1a00;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.wall .bless:nth-child(even){justify-self:end;border-radius:16px 16px 4px 16px}
+.wall .bless b{display:block;font-size:13px}
 .wform{display:flex;gap:8px;margin-top:10px}
 .wform input{flex:1}
 .gift{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}

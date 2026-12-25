@@ -219,6 +219,10 @@
         <div class="livenote" id="liveNote" hidden></div>
         <div class="linkbox" id="linkRow" hidden><input id="shareLink" readonly><button class="btn sm" type="button" id="copyShare" data-copy="">Copy link</button></div>
         <div class="qr" id="qr" hidden></div>
+        <section class="namebox" id="nameBox" hidden><div class="namehead"><h3>Invite guests by name</h3><small class="mute" id="nameCount"></small></div>
+          <p class="mute">Each guest opens an invitation that says "Dear" and their name. Type one name, or paste a list with one name on each line.</p>
+          <form id="nameForm"><textarea id="nameIn" rows="2" aria-label="Guest names" placeholder="Ravi and family"></textarea><button class="btn" type="submit">Add</button></form>
+          <ul id="nameList"></ul><small class="mute">This list is kept only on this device.</small></section>
         <div class="morebox"><b>Fine-tune (optional)</b><div class="row"><button class="btn sm ghost" type="button" data-goto="5">Scenes and order</button><button class="btn sm ghost" type="button" data-goto="6">Colours, fonts and motion</button><a class="btn sm ghost" href="#dashboard">Guest replies</a></div></div>
         <div class="custombox"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><div><b>Want a design made only for you?</b><span>Custom design for ₹299. We will get back to you.</span></div><a class="btn sm" href="#custom">Request</a></div>
       </div>
@@ -238,6 +242,7 @@
   <nav class="gbar" id="gBar" aria-label="Invitation shortcuts"></nav>
   <div id="guestBody">
     <section class="gsec gmsg" id="gMsg" hidden></section>
+    <section class="gsec" id="gCount" hidden></section>
     <section class="gsec" id="gFuncs"></section>
     <section class="gsec" id="gRsvp"></section>
     <section class="gsec" id="gGal"></section>
