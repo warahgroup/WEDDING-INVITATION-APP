@@ -234,3 +234,37 @@ body.has-gbar .gbar{width:max-content}
 @media(max-width:480px){.gbar button,.gbar a{min-width:56px;padding:6px 7px;font-size:10.5px;letter-spacing:0}.gbar .gb-map{padding:6px 10px}}
 .ev h3{display:flex;align-items:center;gap:10px}
 @media(max-width:340px){.gbar button,.gbar a{font-size:9.5px;padding:6px 4px;min-width:50px}}
+
+/* guest page: the template's own colour, darkened where words sit on it or are written in it (pale golds were unreadable) */
+#guestBody{--deep:color-mix(in srgb,var(--brand) 45%,#1a1207)}
+#guestBody .ev .when,#guestBody .req{color:var(--deep)}
+#guestBody .seg button[aria-pressed=true]{background:var(--deep);border-color:var(--deep)}
+#gCount{text-align:center}#gCount[hidden]{display:none}
+#gCount p{margin:12px 0 0;color:var(--mute)}#gCount p b{color:var(--ink)}
+.gcd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gcd span{display:grid;gap:4px;padding:14px 4px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.gcd b{font:500 34px/1 "Cormorant Garamond",serif;font-variant-numeric:tabular-nums lining-nums;color:var(--deep)}
+.gcd small{color:var(--mute);font-size:13px}
+/* a personal link: the guest's name on the closed invitation and above the message */
+/* centred without a transform: the floating animation sets its own and used to push the button to the right */
+.film .op-tap{left:0;right:0;margin-inline:auto;width:max-content;max-width:86%;transform:none}
+.film .op-tap .op-dear{font:600 5cqw/1.3 var(--fb);letter-spacing:0;text-transform:none;white-space:normal;max-width:72cqw;overflow-wrap:break-word;text-align:center}
+.film .op-tap:has(.op-dear){border-radius:6cqw}
+.gsec h2.gdear{display:block;overflow-wrap:anywhere}
+/* finish: guests invited by name */
+.namebox{display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.namebox[hidden]{display:none}.namebox p{margin:0}
+.namehead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#nameForm{display:flex;gap:8px;align-items:stretch}#nameForm textarea{flex:1;min-width:0;min-height:52px}
+#nameList{list-style:none;margin:0;padding:0;display:grid;max-height:360px;overflow-y:auto}#nameList:empty{display:none}
+#nameList li{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+#nameList li span{flex:1;min-width:0;overflow-wrap:anywhere}#nameList li small{display:block;color:var(--mute)}
+#nameList .btn{flex:none;padding:0 12px}
+/* phones: one row of tools and a smaller preview, so the form is not a full screen away */
+@media(max-width:900px){
+  .studio-bar{flex-wrap:nowrap}.studio-bar .btn{white-space:nowrap}
+  body .side,body .side.big{width:min(240px,58vw)!important}
+}
+@media(max-width:480px){.studio-bar #undoBtn,.studio-bar #redoBtn{font-size:0;gap:0;padding:0 10px}}
+#nameForm .btn{align-self:end}
+@media(max-width:560px){#nameList li{flex-wrap:wrap}#nameList li span{flex:1 0 100%}}
