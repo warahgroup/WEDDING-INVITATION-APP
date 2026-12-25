@@ -67,9 +67,26 @@ const future = n => addDays(today(), n);
 const DEF_SCENES = ['cover', 'couple', 'photo', 'announce', 'date', 'video', 'venue', 'family', 'schedule', 'rsvp', 'end'];
 const OFF_SCENES = ['couple', 'announce', 'family'];
 const defScenes = () => DEF_SCENES.map(k => ({ k, on: !OFF_SCENES.includes(k) }));
-// sample media shown until the couple uploads their own (original illustrations made for this app)
-const SAMPLE = { photos: ['sample:photo1', 'sample:photo2', 'sample:photo3'], video: 'sample:video', mahal: 'sample:mahal' };
-const SAMPLE_FILES = { 'sample:photo1': 'samples/photo1.jpg', 'sample:photo2': 'samples/photo2.jpg', 'sample:photo3': 'samples/photo3.jpg', 'sample:video': 'samples/video.mp4', 'sample:video-poster': 'samples/video-poster.jpg', 'sample:mahal': 'samples/mahal.jpg' };
+// sample media shown until the couple uploads their own. Each template shows the set that suits it, and only that set is
+// downloaded. The people in every set but 'classic' are made with AI: no real couple is shown
+const SAMPLE_SETS = {
+  classic: { photos: ['photo1.jpg', 'photo2.jpg', 'photo3.jpg'], video: 'video.mp4', poster: 'video-poster.jpg', mahal: 'mahal.jpg', ar: '16/9', tpls: ['gopuram', 'plane'] },
+  south: { venue: 'south', tpls: ['kerala', 'telugu', 'mysore', 'bengali'] },
+  north: { venue: 'palace', tpls: ['punjabi', 'rajasthani', 'marathi', 'mehndi', 'garba'] },
+  garden: { venue: 'garden', tpls: ['chibi', 'lovebirds', 'bunny', 'icecream', 'pressed', 'polaroid', 'golden'] },
+  nikah: { venue: 'garden', tpls: ['nikah'] },
+  church: { venue: 'church', tpls: ['church'] },
+  evening: { venue: 'garden', tpls: ['teddy', 'castle', 'moon', 'film', 'trailer'] }
+};
+const SAMPLE_FILES = {}, SAMPLES = {};
+for (const [k, d] of Object.entries(SAMPLE_SETS)) {
+  const id = n => `sample:${k}-${n}`, f = n => 'samples/' + n, set = { photos: [1, 2, 3].map(n => id(n)), video: id('video'), mahal: d.venue ? `sample:venue-${d.venue}` : id('mahal'), ar: d.ar || '3/4' };
+  set.photos.forEach((x, i) => { SAMPLE_FILES[x] = f(d.photos ? d.photos[i] : `${k}-${i + 1}.webp`); });
+  SAMPLE_FILES[set.video] = f(d.video || `${k}.mp4`); SAMPLE_FILES[set.video + '-poster'] = f(d.poster || `${k}-poster.webp`);
+  SAMPLE_FILES[set.mahal] = f(d.mahal || `venue-${d.venue}.webp`);
+  d.tpls.forEach(t => { SAMPLES[t] = set; }); SAMPLES[k + '*'] = set;
+}
+const sampleFor = tpl => SAMPLES[tpl || S.tpl] || SAMPLES['classic*'];
 const isSample = id => typeof id === 'string' && id.startsWith('sample:');
 const EX_ADDR = ['Lotus Hall, T Nagar, Chennai', 'Banyan Lawns, ECR, Chennai', 'Sri Lakshmi Kalyana Mandapam, Mylapore, Chennai'];
 const EX_VENUES = ['Lotus Hall', 'Banyan Lawns', 'Sri Lakshmi Kalyana Mandapam'];
@@ -157,9 +174,9 @@ const deleteDate = () => addDays(weddingDate(), 3);
 const todayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return today(); } };
 // real = what guests see (guest link, guest view, final preview): a step the couple skipped is simply left out, never
 // filled with the sample photos, video or Mahal photo. The builder's live preview still shows samples, marked "Sample".
-const usePhotos = real => S.expired ? [] : (S.photos.length ? S.photos : real ? [] : SAMPLE.photos);
-const useVideo = real => S.expired ? null : (S.videos[0] || (real ? null : SAMPLE.video));
-const useMahal = real => S.expired ? null : (S.mahal || (real ? null : SAMPLE.mahal));
+const usePhotos = (real, tpl) => S.expired ? [] : (S.photos.length ? S.photos : real ? [] : sampleFor(tpl).photos);
+const useVideo = (real, tpl) => S.expired ? null : (S.videos[0] || (real ? null : sampleFor(tpl).video));
+const useMahal = (real, tpl) => S.expired ? null : (S.mahal || (real ? null : sampleFor(tpl).mahal));
 const fmtDate = (iso, lang = 'en') => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); try { return new Date(y, m - 1, d).toLocaleDateString(lang === 'en' ? 'en-IN' : lang + '-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } };
 const fmtTime = (t, lang = 'en') => { if (!t) return ''; const [h, m] = t.split(':').map(Number); try { return new Date(2000, 0, 1, h, m).toLocaleTimeString(lang === 'en' ? 'en-IN' : lang + '-IN', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return t; } };
 const datePart = (iso, lang, o) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); try { return new Date(y, m - 1, d).toLocaleDateString(lang === 'en' ? 'en-IN' : lang + '-IN', o); } catch (e) { return ''; } };
@@ -357,7 +374,7 @@ class Film {
     const sec = (txt, cls = 's-small') => txt ? `<div class="${cls}">${esc(txt)}</div>` : '';
     const out = [];
     const cfgs = (S.scenes || DEF_SCENES.map(k => ({ k, on: true }))).filter(s => s.on !== false);
-    const real = !!(this.o.guest || this.o.final), photoIds = usePhotos(real).slice(0, 3), vid = useVideo(real), mahalId = useMahal(real);
+    const real = !!(this.o.guest || this.o.final), photoIds = usePhotos(real, t.id).slice(0, 3), vid = useVideo(real, t.id), mahalId = useMahal(real, t.id);
     const photos = this.o.mini ? [] : (await Promise.all(photoIds.map(async id => { const u = await mediaURL(id); const m = S.media.meta[id] || {}; return u ? { u, x: m.x ?? 50, y: m.y ?? 45, z: m.fill ? (m.z || 1) : 1, fill: isSample(id) || m.fill === true, cap: m.cap } : null; }))).filter(Boolean);
     photos.forEach(p => { const im = new Image(); im.decoding = 'async'; im.src = p.u; (this.pre = this.pre || []).push(im); });
     const video = !this.o.mini && vid ? await mediaURL(vid) : null;
@@ -375,7 +392,7 @@ class Film {
       else if (k === 'couple') html = `<div class="s-pre">${esc(this.tr('invite'))}</div><div class="couple"><div class="pp">${medal(pb, g1)}<div class="who">${esc(this.tr('bride'))}</div><div class="nm ta-hand">${R(names[0], 'hand', .4)}</div>${S.brideParents ? `<div class="par">${esc(S.brideParents)}</div>` : ''}</div><div class="heart">${ICON.heart}</div><div class="pp">${medal(pg, g2)}<div class="who">${esc(this.tr('groom'))}</div><div class="nm ta-hand">${R(names[1], 'hand', .9)}</div>${S.groomParents ? `<div class="par">${esc(S.groomParents)}</div>` : ''}</div></div>${S.hashtag ? `<div class="s-small hash">${esc(S.hashtag)}</div>` : ''}`;
       else if (k === 'announce') html = `<div class="monogram">${esc(g1)}<small style="font-size:.5em;margin:0 .2em">${esc(this.tr('and'))}</small>${esc(g2)}</div><div class="s-mid ta-word">${R(this.tr('invite'), 'word', .4)}</div>${S.message ? `<div class="s-txt">${esc(S.message)}</div>` : ''}${sec(this.tr2('invite'))}`;
       else if (k === 'photo') { if (!photos.length) continue; const ly = S.media.layout && S.media.layout !== 'auto' ? S.media.layout : lk.photo; const fr = S.media.frame && S.media.frame !== 'auto' ? S.media.frame : lk.frame; extra = { photos, ly, fr }; dur = (cfg.dur ? cfg.dur * 1000 : Math.min(30000, 1800 + photos.length * (S.media.per || 2.6) * 1000 * (ly === 'magazine' ? .7 : 1))); html = `<div class="media">${C.photoLayout(ly, photos, { frame: fr, aspect: S.media.aspect, names: `${names[0]} ${this.tr('and')} ${names[1]}`, title: this.tr('gal'), date: '', video: null })}${smp(isSample(photoIds[0]))}</div>`; }
-      else if (k === 'video') { if (!video) continue; const vp = S.media.video && S.media.video !== 'auto' ? S.media.video : 'framed'; extra = { video }; dur = cfg.dur ? cfg.dur * 1000 : 12000; html = `<div class="media vmedia" data-noflip><div class="s-pre vtitle">${esc(this.tr('video') || 'Our wedding film')}</div><div class="vid ${vp}"><div class="vf"><video data-src="${video}" ${poster ? `poster="${poster}"` : ''} playsinline preload="metadata" controls controlslist="nodownload"></video><button type="button" class="vplay" data-act="vplay" aria-label="Play the wedding video"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></button><button type="button" class="vfs" data-act="vfs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>${S.media.vcap ? `<div class="vcap">${esc(S.media.vcap)}</div>` : ''}</div>${S.media.vquoteOff ? '' : `<div class="vquote"><span class="vqo" aria-hidden="true">“</span><p>${esc(vquoteFor(this.t))}</p><span class="vql" aria-hidden="true"></span></div>`}${smp(isSample(vid))}${this.o.guest ? `<button type="button" class="s-link ghost vnext" data-act="next">${esc(this.tr('next') || 'Continue')}</button>` : ''}</div>`; }
+      else if (k === 'video') { if (!video) continue; const vp = S.media.video && S.media.video !== 'auto' ? S.media.video : 'framed'; extra = { video }; dur = cfg.dur ? cfg.dur * 1000 : 12000; html = `<div class="media vmedia" data-noflip><div class="s-pre vtitle">${esc(this.tr('video') || 'Our wedding film')}</div><div class="vid ${vp}"><div class="vf"${isSample(vid) ? ` style="aspect-ratio:${sampleFor(t.id).ar}"` : ''}><video data-src="${video}" ${poster ? `poster="${poster}"` : ''} playsinline preload="metadata" controls controlslist="nodownload"></video><button type="button" class="vplay" data-act="vplay" aria-label="Play the wedding video"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></button><button type="button" class="vfs" data-act="vfs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>${S.media.vcap ? `<div class="vcap">${esc(S.media.vcap)}</div>` : ''}</div>${S.media.vquoteOff ? '' : `<div class="vquote"><span class="vqo" aria-hidden="true">“</span><p>${esc(vquoteFor(this.t))}</p><span class="vql" aria-hidden="true"></span></div>`}${smp(isSample(vid))}${this.o.guest ? `<button type="button" class="s-link ghost vnext" data-act="next">${esc(this.tr('next') || 'Continue')}</button>` : ''}</div>`; }
       else if (k === 'date') { const wd = mf.date; html = `<div class="s-pre">${esc(this.tr('save'))}</div><div class="dnames">${esc(names[0])} <i>${esc(this.tr('and'))}</i> ${esc(names[1])}</div><div class="bigdate dreveal"><b>${esc(datePart(wd, lang, { day: 'numeric' }))}</b><span><span>${esc(datePart(wd, lang, { month: 'long' }))}</span><span>${esc(datePart(wd, lang, { year: 'numeric' }))}</span><span>${esc(datePart(wd, lang, { weekday: 'long' }))}</span></span></div><div class="dline"><span>${esc(mf.name || '')}</span><span>${esc(fmtTime(mf.time, lang))}</span></div>${S.muhurtham ? `<div class="dmuh"><small>${esc(this.tr('muhurtham') || 'Muhurtham')}</small><b>${esc(S.muhurtham)}</b></div>` : ''}${mf.venue || mf.address ? `<div class="s-small dven">${ICON.pin}${esc(mf.venue || mf.address)}</div>` : ''}<div class="cd">${['d', 'h', 'm', 's'].map(x => `<div><b data-cd="${x}">${c[x]}</b><span>${esc(this.tr(x))}</span></div>`).join('')}</div>${sec(this.tr2('save'))}`; }
       else if (k === 'schedule') { if (!S.functions.length) continue; dur = cfg.dur ? cfg.dur * 1000 : 4000 + Math.min(6, S.functions.length) * 1400; html = `<div class="s-mid">${esc(this.tr('funcs'))}</div><div class="tl">${S.functions.slice(0, 6).map(f => `<a href="${mapsLink(f)}" target="_blank" rel="noopener" data-noflip>${(f.icon && LICON[f.icon] ? `<svg class="ico li" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">${LICON[f.icon]}</svg>` : ficon(f.name))}<b>${esc(f.name)}</b><i>${esc(datePart(f.date, lang, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtTime(f.time, lang))}</i><br><small>${esc(f.venue || f.address || '')}</small>${f.desc ? `<em>${esc(f.desc)}</em>` : ''}</a>`).join('')}</div>`; }
       else if (k === 'venue') {
@@ -399,7 +416,7 @@ class Film {
     const lk = this.lk = look(t, this.o.pure || (this.o.tpl && this.o.tpl !== S.tpl));
     const langs = [lang, S.lang2, ...textLangs()];
     const scenes = this.scenes = await this.buildScenes();
-    const hero = await heroPhoto(this.o.mini, !!(this.o.guest || this.o.final));
+    const hero = await heroPhoto(this.o.mini, !!(this.o.guest || this.o.final), t.id);
     if (this.dead) return;
     const sp = S.speed || 1, w = lk.w;
     const front = lk.front ? frontHTML(w, lk.p) : '';
@@ -546,9 +563,9 @@ function frontHTML(w, p) {
   return ['top', 'bottom', 'left', 'right', 'tl', 'tr', 'bl', 'br'].map(k => { let f = w.front[k], m = ''; if (f === 'mirror') { f = k === 'right' ? w.front.left : w.front.tl; m = ' mir'; } return f ? `<div class="fr-${k}${m}">${f(p)}</div>` : ''; }).join('');
 }
 // the couple photo shown behind the cover and closing scenes
-async function heroPhoto(mini, real) {
+async function heroPhoto(mini, real, tpl) {
   if (mini || S.design.hero === false || S.expired) return null;
-  const id = [S.media.cover, S.media.bride, ...usePhotos(real)].find(x => x && (S.photos.includes(x) || (!real && isSample(x))));
+  const id = [S.media.cover, S.media.bride, ...usePhotos(real, tpl)].find(x => x && (S.photos.includes(x) || (!real && isSample(x))));
   const u = id && await mediaURL(id), m = S.media.meta[id] || {}; return u ? { u, m, fill: isSample(id) || m.fill === true } : null;
 }
 function miniHTML(t) {
@@ -990,7 +1007,7 @@ async function backfillFocal() {
 }
 async function renderMedia() {
   backfillFocal();
-  const own = S.photos.length > 0, ids = own ? S.photos : SAMPLE.photos;
+  const own = S.photos.length > 0, ids = own ? S.photos : sampleFor().photos;
   const cards = [];
   for (let i = 0; i < 3; i++) {
     const id = ids[i], u = id ? await mediaURL(id) : null, m = id ? (S.media.meta[id] || {}) : {};
@@ -999,9 +1016,9 @@ async function renderMedia() {
     else cards.push(slotCard(null, { alt: 'Add another photo', attrs: `data-pi="${i}"`, acts: `<button type="button" class="btn sm" data-slot="photo">Upload</button>` }));
   }
   $('#photoSlots').innerHTML = cards.join('');
-  const vid = S.videos[0] || SAMPLE.video, vu = await mediaURL(vid), vp = await mediaURL(vid + '-poster');
+  const vid = S.videos[0] || sampleFor().video, vu = await mediaURL(vid), vp = await mediaURL(vid + '-poster');
   $('#videoSlot').innerHTML = slotCard(vu, { video: true, poster: vp, alt: 'Wedding video', sample: isSample(vid), cls: 'wide', acts: isSample(vid) ? `<button type="button" class="btn sm" data-slot="video">Upload your video</button>` : `<button type="button" class="btn sm" data-slot="video" data-rep="${vid}">Replace</button><button type="button" class="iconbtn" data-rm="${vid}" aria-label="Remove video">${ICON.x}</button>` });
-  const mid = S.mahal || SAMPLE.mahal, mu = await mediaURL(mid), m2 = S.media.meta[mid] || {};
+  const mid = S.mahal || sampleFor().mahal, mu = await mediaURL(mid), m2 = S.media.meta[mid] || {};
   $('#mahalSlot').innerHTML = slotCard(mu, { alt: 'Mahal photograph', sample: isSample(mid), cls: 'wide', x: m2.x, y: m2.y, z: m2.fill ? m2.z : 1, whole: !isSample(mid) && !m2.fill, acts: isSample(mid) ? `<button type="button" class="btn sm" data-slot="mahal">Upload the Mahal photo</button>` : `<button type="button" class="btn sm" data-slot="mahal">Replace</button><button type="button" class="btn sm ghost" data-pedit="${mid}">Adjust</button><button type="button" class="iconbtn" data-rm="${mid}" aria-label="Remove Mahal photo">${ICON.x}</button>` });
   $('#mediaCount').textContent = `${S.photos.length} of 3 photos, ${S.videos.length} of 1 video and ${S.mahal ? 1 : 0} of 1 Mahal photo uploaded. Anything you skip is left out of your invitation: guests never see the samples (marked "Sample" here only).`;
   $('#privOk').checked = !!S.privacyOk;
@@ -1218,7 +1235,7 @@ const blobToData = b => new Promise((res, rej) => { const r = new FileReader(); 
 function cleanBody() {
   const c = document.body.cloneNode(true);
   c.querySelectorAll('script, .toast, .spark, .op, dialog[open]').forEach(n => n.tagName === 'DIALOG' ? n.removeAttribute('open') : n.remove());
-  c.querySelectorAll('.phone, #tgrid, #hgal, #tplMinis, #bgfx, #marq, #funcs, #photoSlots, #videoSlot, #mahalSlot, #sceneList, #nameList, #dTable, #adminBody, #reviewBody').forEach(n => { n.innerHTML = ''; n.removeAttribute('data-built'); });
+  c.querySelectorAll('.phone, #tgrid, #hgal, #tplMinis, #hfilms, #bgfx, #marq, #funcs, #photoSlots, #videoSlot, #mahalSlot, #sceneList, #nameList, #dTable, #adminBody, #reviewBody').forEach(n => { n.innerHTML = ''; n.removeAttribute('data-built'); });
   c.querySelectorAll('.view.on').forEach(n => n.classList.remove('on'));
   c.className = '';
   return c.innerHTML;
@@ -1654,6 +1671,20 @@ function renderHomeGallery() {
   g.innerHTML = pick.map(id => { const t = byId(id); return `<button type="button" class="hcard" data-tpl="${t.id}"><div class="phone paused-all">${miniHTML(t)}</div><b>${esc(t.name)}</b><small>${esc(GROUPS[t.group])}</small></button>`; }).join('');
   $$('.phone', g).forEach(p => pauseObs.observe(p)); g.dataset.built = 1;
 }
+// short films, one for each kind of wedding: a still picture until it is on screen, and never playing on devices found to be slow
+// or when the visitor asked for less motion or less data
+const STYLES = [['south', 'South Indian', 'kerala'], ['north', 'North Indian', 'rajasthani'], ['garden', 'Garden', 'chibi'], ['nikah', 'Nikah', 'nikah'], ['church', 'Church', 'church'], ['evening', 'Evening reception', 'moon']];
+const slowHere = () => { try { return !!sessionStorage.getItem('invitereel.calm'); } catch (e) { return false; } };
+const calmFilms = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData) || slowHere();
+const filmObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  const v = e.target; if (e.isIntersecting && !calmFilms()) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => { }); } else v.pause();
+}), { threshold: .6 }) : null;
+function renderHomeFilms() {
+  const g = $('#hfilms'); if (g.dataset.built) return; g.dataset.built = 1;
+  g.innerHTML = STYLES.map(([k, l, tpl]) => { const id = SAMPLES[k + '*'].video; return `<button type="button" class="hfilm" data-tpl="${tpl}"><video data-src="${SAMPLE_FILES[id]}" poster="${SAMPLE_FILES[id + '-poster']}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><b>${esc(l)}</b><small>${esc(byId(tpl).name)}</small></button>`; }).join('');
+  if (filmObs) $$('video', g).forEach(v => filmObs.observe(v));
+}
+$('#hfilms').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) openPreview(b.dataset.tpl); });
 $('#hgal').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) openPreview(b.dataset.tpl); });
 $('#hidx').addEventListener('click', e => { const a = e.target.closest('a[href^="#h-"]'); if (!a) return; e.preventDefault(); const t = document.getElementById(a.getAttribute('href').slice(1)); const y = t.getBoundingClientRect().top + scrollY - ($('nav.top').offsetHeight + $('#hidx').offsetHeight + 6); window.scrollTo({ top: y, behavior: 'smooth' }); });
 const hObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) $$('#hidx a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-45% 0px -50% 0px' }) : null;
@@ -1681,7 +1712,7 @@ function route() {
   document.body.classList.toggle('guest-mode', v === 'invite');
   [heroFilm, prevFilm, gFilm].forEach(f => f?.destroy());
   if (v !== 'invite' && v !== 'create') Audio.stop();
-  if (v === 'home') { renderHome(); renderHomeGallery(); }
+  if (v === 'home') { renderHome(); renderHomeFilms(); renderHomeGallery(); }
   if (v === 'signup') renderSignup();
   if (v === 'custom') renderCustom();
   if (v === 'templates') renderTemplates();

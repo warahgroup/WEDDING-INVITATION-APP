@@ -268,3 +268,10 @@ body.has-gbar .gbar{width:max-content}
 @media(max-width:480px){.studio-bar #undoBtn,.studio-bar #redoBtn{font-size:0;gap:0;padding:0 10px}}
 #nameForm .btn{align-self:end}
 @media(max-width:560px){#nameList li{flex-wrap:wrap}#nameList li span{flex:1 0 100%}}
+
+/* home: one short film for each kind of wedding */
+.hfilms{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:22px 0 14px}
+.hfilm{display:grid;gap:2px;align-content:start;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}
+.hfilm video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:var(--bg2);margin-bottom:8px;pointer-events:none}
+.hfilm small{color:var(--mute)}
+@media(max-width:900px){.hfilms{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(62vw,260px);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.hfilm{scroll-snap-align:start}}
