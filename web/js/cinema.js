@@ -14,7 +14,7 @@
 
   /* ================= OPENINGS ================= */
   // each: html(ctx) -> markup inside .op ; run(op, ctx) -> Promise
-  const tapUI = ctx => ctx.guest ? `<button type="button" class="op-tap" data-act="go"><span class="op-ring"></span><span>${esc(ctx.tap)}</span></button>` : '';
+  const tapUI = ctx => ctx.guest ? `<button type="button" class="op-tap" data-act="go">${ctx.dear ? `<b class="op-dear">${esc(ctx.dear)}</b>` : '<span class="op-ring"></span>'}<span>${esc(ctx.tap)}</span></button>` : '';
   const mono = ctx => `${esc(ctx.i1)}<i>&amp;</i>${esc(ctx.i2)}`;
   const holeOut = async (op, sel, scale = 14, d = 1400) => { const h = op.querySelector(sel); await an(h, [{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: `translate(-50%,-50%) scale(${scale})` }], { duration: d, easing: 'cubic-bezier(.7,0,.3,1)' }); };
   const fadeOut = (op, d = 700) => an(op, [{ opacity: 1 }, { opacity: 0 }], d);
